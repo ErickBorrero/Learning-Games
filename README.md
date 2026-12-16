@@ -9,6 +9,7 @@ Fun practice games for school topics, made to play right on a laptop or tablet. 
 | Tick Tock Time | Math: telling time on an analog clock (Riley) | `games/tick-tock-time/` |
 | Word Wizards | English: nouns, verbs, adjectives, pronouns, adverbs (Riley) | `games/word-wizards/` |
 | Coin Count | Math: counting money, making amounts, making change (Riley) | `games/coin-count/` |
+| Plant Lab | Biology: plants unit (quiz, label diagrams, flashcards, sorting) (Ailani) | `games/plant-lab/` |
 | Letter Trails | Tracing capital and small letters with a finger, made for phones (Ezra) | `games/letter-trails/` |
 
 The home page (`index.html`) links to every game. A "Who's playing?" menu at the top filters the games by kid: each game card has `data-kids="..."` listing who it's for (`ezra`, `riley`, `ailani`, space separated).

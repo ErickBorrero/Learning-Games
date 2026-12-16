@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#1e3a2a;--bg2:#27503a;--panel:#fbfaf4;--ink:#1d2a22;--soft:#5f6e64;--leaf:#2f8f4e;--leaf2:#e3f2e6;--bad:#c8463d;--gold:#e2a82b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,var(--bg2),var(--bg));color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px;border-radius:12px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{max-width:1100px;margin:auto;padding:18px 16px 6px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;color:#f3f1e6}
+.home{color:#cfe8d6;font-weight:500;text-decoration:none;font-size:15px}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+h1 span{color:#9fe0b2}
+nav{max-width:1100px;margin:auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.1);color:#f3f1e6;padding:6px 14px;font-weight:500;font-size:15px}
+.chip[aria-pressed=true]{background:#f3f1e6;color:var(--ink)}
+.chip small{opacity:.7;margin-left:4px}
+.sep{flex-basis:100%;height:0}
+main{max-width:1100px;margin:auto;padding:8px 16px 32px}
+.card{background:var(--panel);border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px;color:var(--soft)}
+.pill{background:var(--leaf2);color:#1f6b3a;border-radius:999px;padding:2px 12px;font-weight:600}
+.q{font-size:clamp(20px,2.8vw,26px);font-weight:600;line-height:1.3;margin:0 0 16px}
+.opts{display:grid;gap:10px}
+.opt{background:#f1efe4;text-align:left;padding:12px 16px;font-size:18px;display:flex;gap:12px;align-items:center;border:2px solid transparent}
+.opt:hover{border-color:#d6d2bf}
+.opt kbd{font:inherit;font-size:13px;background:#fff;border-radius:6px;padding:0 7px;color:var(--soft);flex:none}
+.opt.right{background:#d9f0df;border-color:var(--leaf)}.opt.wrong{background:#f7dedb;border-color:var(--bad);opacity:.8}
+.fb{margin-top:16px;font-size:17px;line-height:1.5;min-height:2em}
+.fb .ex{background:#f3f7ef;border-left:4px solid var(--leaf);padding:10px 14px;border-radius:0 12px 12px 0;margin-top:8px}
+.btn{background:var(--leaf);color:#fff;padding:10px 22px;font-size:18px;font-weight:600}
+.btn.alt{background:#e8e5d6;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.tools{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px;font-size:14px;color:var(--soft);align-items:center}
+.tools label{display:flex;gap:6px;align-items:center}
+.tools input[type=checkbox]{width:18px;height:18px;accent-color:var(--leaf)}
+.score{display:flex;gap:14px;font-size:15px;color:var(--soft)}.score b{color:var(--ink)}
+/* diagram */
+.dwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:780px){.dwrap{grid-template-columns:minmax(0,1fr)}}
+.diagram{background:#fff;border-radius:18px;border:1px solid #e6e2d2}
+.diagram svg{width:100%;height:auto;display:block}
+.pin{cursor:pointer}
+.pin circle{fill:#1d2a22;stroke:#fff;stroke-width:2;transition:fill .15s}
+.pin:hover circle{fill:var(--leaf)}
+.pin text{fill:#fff;font:700 13px Outfit,sans-serif;pointer-events:none}
+.pin.done circle{fill:var(--leaf)}.pin.bad circle{fill:var(--bad)}
+.lbl{font:600 13px Outfit,sans-serif;fill:#1d2a22;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.target{font-size:clamp(22px,3vw,28px);font-weight:700;color:#1f6b3a;margin:4px 0 6px}
+.found{list-style:none;padding:0;margin:10px 0 0;font-size:15px;columns:2}
+.found li{padding:2px 0}.found li::before{content:"✓ ";color:var(--leaf);font-weight:700}
+/* flashcards */
+.flash{perspective:1200px;max-width:640px;margin:0 auto}
+.fc{position:relative;height:260px;transform-style:preserve-3d;transition:transform .5s;cursor:pointer}
+.fc.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px}
+.front{background:linear-gradient(135deg,#2f8f4e,#1f6b3a);color:#fff}.front b{font-size:clamp(28px,5vw,40px);line-height:1.15}
+.back{background:#fff;border:2px solid #e6e2d2;transform:rotateY(180deg);font-size:19px;line-height:1.5}
+.face small{opacity:.75;margin-top:10px;font-size:14px}
+.deck{text-align:center;color:var(--soft);font-size:15px;margin-top:10px}
+/* sort */
+.sorthead{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.bin{border-radius:16px;padding:12px;min-height:140px;border:2px dashed #cfcab4;background:#faf8ef}
+.bin h3{margin:0 0 8px;font-size:18px;text-align:center}
+.bin.a h3{color:#1f6b3a}.bin.b h3{color:#8a4b12}
+.bin .it{display:block;font-size:14px;background:#fff;border-radius:10px;padding:4px 10px;margin:4px 0}
+.bin.a .it{border-left:4px solid var(--leaf)}.bin.b .it{border-left:4px solid #d9822b}
+.sortitem{font-size:clamp(20px,3vw,26px);font-weight:600;text-align:center;background:#fff;border:2px solid #1d2a22;border-radius:16px;padding:14px;margin:6px auto 12px;max-width:560px}
+.sortbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sortbtns button{padding:12px;font-size:18px;font-weight:600;color:#fff}
+.sortbtns .a{background:var(--leaf)}.sortbtns .b{background:#d9822b}
+.stat{display:grid;grid-template-columns:170px minmax(0,1fr) 90px;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.bar{height:12px;border-radius:6px;background:#e9e6d8;overflow:hidden}.bar i{display:block;height:100%;background:var(--leaf)}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+</head>
+<body>
+<header>
+  <div><a class="home" href="../../">&larr; All games</a><h1>Plant <span>Lab</span></h1></div>
+  <div id="starSlot"></div>
+</header>
+<nav aria-label="Settings">
+  <div id="modes" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  <div class="sep"></div>
+  <div id="topics" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+</nav>
+<main>
+  <section class="card">
+    <div id="panel" aria-live="polite"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="tools"><span id="musicCtl"></span><label><input type="checkbox" id="sound" checked> Sound effects</label></div>
+  </section>
+</main>
+<script src="../../shared/music.js"></script>
+<script src="../../shared/stars.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('pl-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pl-'+k,JSON.stringify(v))}catch(e){}}};
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const TOPICS={s:'Structure & tissues',p:'Photosynthesis',t:'Transport',r:'Reproduction',k:'Kinds of plants',h:'Hormones & responses'};
+
+/* ---------- quiz bank: topic | question | correct | wrong; wrong; wrong | explanation ---------- */
+const QRAW=`s|Which tissue carries water and minerals up from the roots?|Xylem|Phloem;Cambium;Cuticle|Xylem moves water and dissolved minerals one way: up from the roots to the leaves.
+s|Phloem mainly transports…|Sugars made in photosynthesis|Water from the roots;Oxygen;Chlorophyll|Phloem carries sugars (sap) from where they're made to where they're used or stored, and it can flow up or down.
+s|The tiny pores on a leaf that let CO₂ in and water vapor and O₂ out are called…|Stomata|Root hairs;Plasmodesmata;Meristems|Stomata (singular: stoma) are mostly on the underside of leaves.
+s|What opens and closes a stoma?|Guard cells|Companion cells;Sieve tubes;Palisade cells|Two guard cells surround each stoma. When they swell with water they bend and open the pore; when they lose water it closes.
+s|The waxy, waterproof layer on the surface of a leaf is the…|Cuticle|Epidermis;Mesophyll;Cortex|The cuticle is made by epidermal cells and cuts down water loss.
+s|In which leaf layer does most photosynthesis happen?|Palisade mesophyll|Spongy mesophyll;Upper epidermis;Xylem|Palisade cells are tall, tightly packed and full of chloroplasts, right under the upper surface where light hits.
+s|What are the air spaces in the spongy mesophyll for?|Letting gases move through the leaf|Storing starch;Carrying water to the roots;Protecting the leaf|Air spaces let CO₂ reach cells and let O₂ and water vapor move out through the stomata.
+s|Root hairs mainly…|Increase surface area to absorb water and minerals|Do photosynthesis;Store sugar;Make new roots|Each root hair is a long extension of one epidermal cell, greatly increasing the absorbing surface.
+s|Regions of active cell division where plants grow are called…|Meristems|Stomata;Cuticles;Vascular bundles|Apical meristems at tips make plants longer; lateral meristems (like the vascular cambium) make them wider.
+s|Apical meristems at the tips of roots and shoots cause growth in…|Length (primary growth)|Width (secondary growth);Leaves only;Flowers only|Primary growth makes roots and shoots longer. Secondary growth (from cambium) makes stems thicker.
+s|The vascular cambium makes…|New xylem and phloem, so the stem gets wider|Root hairs;Chloroplasts;The cuticle|Xylem made by the cambium builds up as wood; yearly layers are tree rings.
+s|What are the three tissue systems of a plant?|Dermal, vascular and ground|Epidermis, xylem and phloem;Roots, stems and leaves;Cuticle, cortex and pith|Dermal = outer covering, vascular = transport (xylem, phloem), ground = everything else (photosynthesis, storage, support).
+s|Which phloem cells carry sugar and are helped by companion cells?|Sieve tube elements|Tracheids;Guard cells;Root hairs|Sieve tube elements have no nucleus when mature; the companion cell next to each one keeps it running.
+s|Xylem vessel cells are…|Dead and hollow when mature|Alive with large nuclei;Full of chloroplasts;Connected by sieve plates|Dead, hollow cells with thick walls (strengthened by lignin) make open pipes for water.
+s|In a dicot stem, the vascular bundles are arranged…|In a ring|Scattered throughout;Only in the very center;There are no bundles|Monocot stems have scattered bundles; dicot stems have them in a ring.
+p|Which is the balanced equation for photosynthesis?|6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂|C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O;6O₂ + 6H₂O → C₆H₁₂O₆ + 6CO₂;CO₂ + O₂ → C₆H₁₂O₆|Carbon dioxide + water, with light energy, make glucose + oxygen. The reverse is cellular respiration.
+p|Photosynthesis happens in which organelle?|Chloroplast|Mitochondrion;Nucleus;Vacuole|Chloroplasts hold chlorophyll in stacks of thylakoid membranes.
+p|Chlorophyll looks green because it…|Reflects green light and absorbs mostly red and blue|Absorbs green light;Makes green sugar;Reflects all colors|We see the colors a pigment reflects. Chlorophyll absorbs red and blue light best.
+p|The oxygen released in photosynthesis comes from…|Splitting water molecules|Splitting CO₂;Breaking down glucose;Chlorophyll|In the light-dependent reactions, water is split; the O₂ is released as a by-product.
+p|Where do the light-dependent reactions happen?|Thylakoid membranes|Stroma;Cytoplasm;Mitochondria|Thylakoids hold chlorophyll and the proteins that turn light energy into ATP and NADPH.
+p|Where does the Calvin cycle happen?|Stroma|Thylakoid membrane;Nucleus;Cell wall|The stroma is the fluid around the thylakoids inside the chloroplast.
+p|The Calvin cycle uses ATP and NADPH to…|Fix CO₂ into sugar|Split water;Absorb light;Release oxygen|Carbon from CO₂ is built into a 3-carbon sugar (G3P), which is used to make glucose.
+p|What do the light reactions pass to the Calvin cycle?|ATP and NADPH|Glucose and O₂;CO₂ and water;Chlorophyll and starch|ATP and NADPH carry energy; they come back to the thylakoids as ADP and NADP⁺ to be recharged.
+p|Which enzyme grabs CO₂ in the Calvin cycle?|RuBisCO|Amylase;Catalase;Lipase|RuBisCO attaches CO₂ to RuBP. It's thought to be the most common protein on Earth.
+p|Which of these would NOT speed up photosynthesis?|More oxygen in the air|Brighter light (up to a point);More CO₂ (up to a point);Warmer temperature (up to the best temperature)|Light, CO₂ and temperature are limiting factors. Oxygen is a product, not an ingredient.
+p|When do plants carry out cellular respiration?|All the time, day and night|Only at night;Never, they only photosynthesize;Only in their roots|Every living cell needs ATP. In daylight, photosynthesis is usually faster, so plants give off more O₂ than they use.
+p|Plants store extra glucose mostly as…|Starch|Chlorophyll;Protein;Oxygen|Starch is a compact storage form, found in roots, tubers (potatoes) and seeds.
+p|Plants use cellulose made from glucose to…|Build cell walls|Store energy;Capture light;Carry water|Cellulose fibers give plant cell walls their strength.
+t|What is transpiration?|Water evaporating from leaves, mostly through stomata|Sugars moving through phloem;Roots absorbing minerals;Making food from light|Transpiration also cools the leaf and pulls more water up from the roots.
+t|What mainly pulls water up to the top of a tall tree?|Transpiration pull (cohesion-tension)|Root pressure alone;Gravity;Phloem pumping|Water evaporating from leaves pulls on the chain of water in the xylem, all the way down to the roots.
+t|Cohesion means water molecules…|Stick to each other|Stick to the xylem walls;Evaporate fast;Move against gravity on their own|Hydrogen bonds hold water molecules together, so the column in the xylem doesn't break.
+t|Adhesion means water molecules…|Stick to other surfaces, like xylem walls|Stick to each other;Split into H and O;Turn into sugar|Adhesion helps water climb narrow tubes (capillary action).
+t|Moving sugars through the phloem is called…|Translocation|Transpiration;Osmosis;Germination|Sugars move from a source (where made) to a sink (where used or stored).
+t|Which is a sugar SINK?|A growing fruit or a root storing starch|A mature leaf in sunlight;A stoma;The cuticle|Sinks use or store sugar. A sunny mature leaf makes extra sugar, so it's a source.
+t|On a hot, dry day, many plants close their stomata. What's the downside?|Less CO₂ gets in, so photosynthesis slows|They lose more water;They can't absorb light;Their roots stop growing|Closing stomata saves water but also blocks CO₂, a trade-off plants manage all the time.
+t|Water enters root hair cells mainly by…|Osmosis|Active transport of water;Transpiration;Phagocytosis|Root cells usually have more dissolved stuff than soil water, so water moves in by osmosis.
+t|Root cells often take in minerals like nitrate by active transport. That means…|They use energy (ATP) to move minerals against a concentration gradient|Minerals flow in on their own;Minerals ride in with sugar;Leaves pull them in|There are often more minerals inside root cells than in the soil, so pumping them in takes energy.
+r|The male part of a flower is the…|Stamen (anther and filament)|Pistil;Sepal;Petal|The anther makes pollen; the filament holds it up.
+r|Pollen is made in the…|Anther|Stigma;Ovary;Sepal|Pollen grains carry the cells that become sperm.
+r|The female part of a flower (stigma, style and ovary) is the…|Pistil (carpel)|Stamen;Receptacle;Sepal|A pistil is made of one or more carpels.
+r|The sticky tip where pollen lands is the…|Stigma|Style;Anther;Ovule|From the stigma, a pollen tube grows down the style to an ovule.
+r|After fertilization, ovules become…|Seeds|Fruits;Petals;Pollen|Each ovule holds an egg; when fertilized it develops into a seed with an embryo inside.
+r|After fertilization, the ovary becomes the…|Fruit|Seed;Flower;Leaf|A fruit is a ripened ovary that protects seeds and helps spread them (apples, tomatoes, peas in a pod).
+r|Pollination is…|Moving pollen from an anther to a stigma|A sperm joining an egg;Spreading seeds;A seed starting to grow|Pollination comes first. Fertilization happens after the pollen tube reaches the ovule.
+r|In double fertilization, one sperm fertilizes the egg. The other sperm…|Joins two polar nuclei to make endosperm|Fertilizes a second egg;Becomes the seed coat;Turns into pollen|Endosperm (3n) is the food store for the embryo. It's unique to flowering plants.
+r|What does the endosperm do?|Feeds the embryo in the seed|Forms the seed coat;Attracts pollinators;Makes pollen|Endosperm is the starchy part of grains like corn and wheat.
+r|What are sepals for?|Protecting the flower bud|Attracting pollinators;Making pollen;Holding the ovules|Sepals are the green, leaf-like parts under the petals.
+r|Bright petals and scent mainly…|Attract pollinators|Make pollen;Protect seeds;Do most of the photosynthesis|Wind-pollinated plants (like grasses) usually have small, plain flowers.
+r|Alternation of generations means a plant's life cycle switches between…|A diploid sporophyte and a haploid gametophyte|Male and female plants;Seeds and spores only;Day and night growth|Sporophytes (2n) make spores by meiosis; gametophytes (n) make gametes by mitosis.
+r|In flowering plants, which generation is the big, visible plant?|Sporophyte|Gametophyte;Both are the same size;Neither|The gametophytes are tiny: pollen grains (male) and the embryo sac in the ovule (female).
+r|In mosses, which generation is the green plant you usually see?|Gametophyte|Sporophyte;Both equally;Neither|The moss sporophyte is the thin stalk with a capsule that grows out of the gametophyte.
+r|What do most seeds need to germinate?|Water, oxygen and the right temperature|Sunlight, soil and fertilizer;Only sunlight;Pollen and wind|The embryo uses stored food until its first leaves can photosynthesize. Many seeds sprout in the dark.
+r|Which is an example of asexual (vegetative) reproduction?|Strawberry runners growing new plants|Bees carrying pollen;Pine cones releasing seeds;A fruit forming|Runners, bulbs, tubers and cuttings make genetically identical offspring.
+k|Mosses have no…|Vascular tissue (xylem and phloem)|Chlorophyll;Cells;Spores|Without vascular tissue, mosses stay small and live in damp places.
+k|Ferns reproduce using…|Spores|Seeds;Flowers;Fruits|The brown dots under fern leaves (sori) hold spore cases.
+k|Gymnosperms like pine trees have…|Seeds that are not enclosed in a fruit, often in cones|Flowers and fruits;Only spores;No vascular tissue|"Gymnosperm" means "naked seed."
+k|Angiosperms are…|Flowering plants with seeds inside fruits|Plants with naked seeds;Plants without vascular tissue;Plants that only use spores|Angiosperms are the largest group of plants alive today.
+k|A plant has parallel leaf veins and flower parts in threes. It's probably a…|Monocot|Dicot;Gymnosperm;Moss|Grasses, corn, lilies and orchids are monocots.
+k|Which is a dicot (eudicot) trait?|Net-like leaf veins|One cotyledon;Flower parts in threes;Scattered vascular bundles|Dicots: two cotyledons, net veins, parts in 4s or 5s, bundles in a ring, often a taproot.
+k|In what order did these plant groups appear in evolution?|Mosses → ferns → gymnosperms → angiosperms|Ferns → mosses → angiosperms → gymnosperms;Angiosperms → gymnosperms → ferns → mosses;Gymnosperms → mosses → ferns → angiosperms|First no vascular tissue, then vascular tissue, then seeds, then flowers and fruits.
+k|What is a cotyledon?|A seed leaf, part of the embryo|A root hair;A type of flower;A leaf pore|Monocots have one cotyledon, dicots have two.
+h|Phototropism is a plant…|Growing toward light|Growing toward water;Responding to touch;Growing downward|Shoots bend toward light so their leaves can photosynthesize more.
+h|Which hormone makes a shoot bend toward light by lengthening cells on the shaded side?|Auxin|Ethylene;Abscisic acid;Cytokinin|Auxin moves to the shady side; those cells stretch more, so the stem curves toward the light.
+h|Roots growing down and shoots growing up is called…|Gravitropism|Phototropism;Thigmotropism;Transpiration|Plants sense gravity, partly with starch grains that settle in root cap cells.
+h|Which hormone, a gas, makes fruit ripen?|Ethylene|Auxin;Gibberellin;Cytokinin|One ripe banana can speed up the ripening of others nearby because it gives off ethylene.
+h|Which hormone closes stomata during drought and keeps seeds dormant?|Abscisic acid (ABA)|Auxin;Gibberellin;Ethylene|ABA is a "stress" hormone: it helps plants hold on to water.
+h|Which hormones cause stem elongation and help seeds germinate?|Gibberellins|Abscisic acid;Ethylene;Auxin only|Gibberellins can make dwarf plants grow tall and break seed dormancy.
+h|Which hormones mainly promote cell division?|Cytokinins|Abscisic acid;Ethylene;Florigen|Cytokinins work with auxin to control how cells divide and what they become.
+h|A vine curling around a pole is an example of…|Thigmotropism|Phototropism;Gravitropism;Photoperiodism|Thigmo- means touch. Tendrils grow unevenly where they touch something, so they wrap around it.`;
+const Q=QRAW.split('\n').map((l,i)=>{const [t,q,a,w,e]=l.split('|');return {id:i,t,q,a,w:w.split(';'),e}});
+
+const CARDS=`s|Xylem|Vascular tissue that carries water and minerals up from the roots. Made of dead, hollow cells.
+s|Phloem|Vascular tissue that carries sugars from sources to sinks. Living sieve tubes and companion cells.
+s|Stoma (stomata)|A pore in the leaf surface for gas exchange, opened and closed by two guard cells.
+s|Guard cells|The pair of cells around a stoma that swell to open it and shrink to close it.
+s|Cuticle|Waxy, waterproof layer on the outside of leaves and stems that reduces water loss.
+s|Palisade mesophyll|Tall, packed cells under the upper epidermis where most photosynthesis happens.
+s|Spongy mesophyll|Loosely packed leaf cells with air spaces for gas exchange.
+s|Meristem|A region of cells that keep dividing, where the plant grows.
+s|Vascular cambium|A lateral meristem that makes new xylem and phloem so stems get wider.
+s|Epidermis|The outer layer of cells covering a young plant (part of the dermal tissue system).
+s|Root hair|A tiny extension of a root epidermal cell that increases surface area for absorption.
+p|Chloroplast|Organelle where photosynthesis happens; holds thylakoids and stroma.
+p|Chlorophyll|Green pigment that absorbs red and blue light to power photosynthesis.
+p|Thylakoid|Membrane sacs in the chloroplast where the light-dependent reactions happen.
+p|Stroma|Fluid inside the chloroplast around the thylakoids where the Calvin cycle happens.
+p|Calvin cycle|Light-independent reactions that use ATP and NADPH to fix CO₂ into sugar.
+p|Limiting factor|Whatever is in shortest supply and holds the rate back, like light, CO₂ or temperature.
+t|Transpiration|Evaporation of water from leaves, mostly through stomata. Pulls water up the xylem.
+t|Cohesion|Water molecules sticking to each other (hydrogen bonds).
+t|Adhesion|Water sticking to other surfaces, like the walls of the xylem.
+t|Translocation|Movement of sugars through the phloem from source to sink.
+t|Source / sink|Source: where sugar is made or released (a sunny leaf). Sink: where it's used or stored (roots, fruit, buds).
+r|Stamen|Male flower part: an anther (makes pollen) on a filament.
+r|Pistil (carpel)|Female flower part: stigma, style and ovary.
+r|Ovule|Structure inside the ovary that holds the egg; becomes the seed.
+r|Pollination|Transfer of pollen from an anther to a stigma.
+r|Double fertilization|One sperm + egg = zygote; second sperm + two polar nuclei = endosperm.
+r|Endosperm|Food-storing tissue in a seed that feeds the embryo.
+r|Sporophyte|Diploid (2n) generation that makes spores by meiosis.
+r|Gametophyte|Haploid (n) generation that makes gametes by mitosis.
+r|Germination|When a seed starts to grow into a seedling. Needs water, oxygen and the right temperature.
+k|Bryophytes|Non-vascular plants like mosses; need water for sperm to swim to eggs.
+k|Gymnosperm|Seed plant with "naked" seeds, often in cones (pines, firs).
+k|Angiosperm|Flowering plant with seeds enclosed in a fruit.
+k|Cotyledon|A seed leaf. Monocots have one, dicots have two.
+h|Tropism|Growth toward or away from a stimulus (light, gravity, touch).
+h|Auxin|Hormone that lengthens cells; causes phototropism and keeps the main shoot dominant.
+h|Ethylene|Gas hormone that ripens fruit and makes leaves fall.
+h|Abscisic acid|Stress hormone: closes stomata in drought, keeps seeds dormant.
+h|Gibberellins|Hormones that lengthen stems and trigger germination.`.split('\n').map((l,i)=>{const [t,term,def]=l.split('|');return {id:i,t,term,def}});
+
+const SORTS=[
+  {t:'k',name:'Monocot or dicot?',cats:['Monocot','Dicot'],items:[['One cotyledon',0],['Two cotyledons',1],['Parallel leaf veins',0],['Net-like leaf veins',1],['Flower parts in 3s',0],['Flower parts in 4s or 5s',1],['Scattered vascular bundles',0],['Vascular bundles in a ring',1],['Fibrous roots',0],['Taproot',1],['Corn',0],['Bean',1],['Grass',0],['Sunflower',1],['Lily',0],['Oak tree',1]]},
+  {t:'s',name:'Xylem or phloem?',cats:['Xylem','Phloem'],items:[['Carries water and minerals',0],['Carries sugars',1],['Flows one way: up',0],['Flows up or down',1],['Dead cells at maturity',0],['Living cells',1],['Tracheids and vessel elements',0],['Sieve tubes and companion cells',1],['Driven by transpiration pull',0],['Moves from source to sink',1],['Makes up wood',0]]},
+  {t:'p',name:'Light reactions or Calvin cycle?',cats:['Light reactions','Calvin cycle'],items:[['Happens in the thylakoid membranes',0],['Happens in the stroma',1],['Uses light energy directly',0],['Doesn\'t use light directly',1],['Splits water',0],['Fixes CO₂',1],['Releases O₂',0],['Makes G3P sugar',1],['Makes ATP and NADPH',0],['Uses ATP and NADPH',1],['Uses the enzyme RuBisCO',1]]},
+  {t:'r',name:'Male or female flower part?',cats:['Male (stamen)','Female (pistil)'],items:[['Anther',0],['Filament',0],['Pollen',0],['Stigma',1],['Style',1],['Ovary',1],['Ovule',1],['Becomes the fruit',1],['Becomes the seed',1]]}
+];
+
+/* ---------- diagrams ---------- */
+function flowerSVG(){
+  return `<svg viewBox="0 0 420 420" role="img" aria-label="Flower cut in half">
+  <rect x="196" y="300" width="10" height="115" fill="#4f9a55"/>
+  <path d="M196 360 Q150 350 128 318 Q165 322 196 345Z" fill="#5fae62"/>
+  <path d="M180 286 Q130 300 112 266 Q150 268 186 278Z" fill="#6cbf5f" stroke="#3f8a45"/>
+  <path d="M222 286 Q272 300 290 266 Q252 268 216 278Z" fill="#6cbf5f" stroke="#3f8a45"/>
+  <path d="M182 282 Q70 240 96 128 Q150 190 194 268Z" fill="#f2a5c0" stroke="#d46f97" stroke-width="2"/>
+  <path d="M220 282 Q332 240 306 128 Q252 190 208 268Z" fill="#f2a5c0" stroke="#d46f97" stroke-width="2"/>
+  <ellipse cx="201" cy="294" rx="34" ry="13" fill="#9fd48d" stroke="#5f9a52"/>
+  <ellipse cx="201" cy="258" rx="24" ry="28" fill="#c7e6b0" stroke="#5f9a52" stroke-width="2"/>
+  <ellipse cx="194" cy="252" rx="5" ry="6" fill="#fff" stroke="#9bbf86"/><ellipse cx="208" cy="262" rx="5" ry="6" fill="#fff" stroke="#9bbf86"/><ellipse cx="196" cy="270" rx="5" ry="6" fill="#fff" stroke="#9bbf86"/><ellipse cx="207" cy="244" rx="5" ry="6" fill="#fff" stroke="#9bbf86"/>
+  <rect x="197" y="158" width="8" height="74" rx="3" fill="#c7e6b0" stroke="#5f9a52"/>
+  <ellipse cx="201" cy="152" rx="17" ry="9" fill="#f3d66b" stroke="#c7a42e" stroke-width="2"/>
+  <path d="M186 276 L158 186" stroke="#d9b44a" stroke-width="3"/><path d="M216 276 L244 186" stroke="#d9b44a" stroke-width="3"/>
+  <ellipse cx="156" cy="178" rx="9" ry="15" fill="#e89a3a" stroke="#b86d1c" stroke-width="2"/><ellipse cx="246" cy="178" rx="9" ry="15" fill="#e89a3a" stroke="#b86d1c" stroke-width="2"/>
+  <g fill="#f5c542"><circle cx="150" cy="160" r="2.5"/><circle cx="160" cy="156" r="2"/><circle cx="154" cy="150" r="2"/></g>
+  </svg>`;
+}
+const FLOWER=[
+  {n:'Petal',x:110,y:170,l:1,why:'Colorful leaf-like parts that attract pollinators.'},
+  {n:'Sepal',x:125,y:276,l:1,why:'Green parts under the petals that protected the bud.'},
+  {n:'Anther',x:156,y:178,why:'Makes pollen. Part of the stamen.'},
+  {n:'Filament',x:173,y:232,why:'The stalk that holds up the anther. Part of the stamen.'},
+  {n:'Stigma',x:201,y:150,why:'Sticky tip where pollen lands. Part of the pistil.'},
+  {n:'Style',x:201,y:200,why:'Tube from stigma to ovary; the pollen tube grows down it.'},
+  {n:'Ovary',x:222,y:258,why:'Holds the ovules; becomes the fruit.'},
+  {n:'Ovule',x:196,y:270,why:'Holds an egg; becomes a seed.'},
+  {n:'Receptacle',x:201,y:300,why:'Top of the flower stalk that holds all the parts.'},
+  {n:'Stem',x:201,y:390,why:'Supports the flower and carries water and sugar.'}];
+function leafSVG(){
+  let s=`<svg viewBox="0 0 560 330" role="img" aria-label="Leaf cross-section">
+  <rect x="10" y="20" width="540" height="7" fill="#f3e7a1" stroke="#cdbd63"/>`;
+  for(let x=10;x<550;x+=36)s+=`<rect x="${x}" y="27" width="36" height="24" fill="#eaf5e6" stroke="#9cbf96"/>`;
+  for(let x=10;x<550;x+=22){s+=`<rect x="${x+1}" y="53" width="20" height="78" rx="9" fill="#a6d98f" stroke="#5f9a52"/>`;for(let k=0;k<5;k++)s+=`<circle cx="${x+6+(k%2)*9}" cy="${62+k*14}" r="3.2" fill="#3d8a3a"/>`}
+  const blobs=[[40,160],[80,190],[30,215],[120,165],[150,205],[100,222],[190,175],[330,170],[370,205],[310,220],[420,165],[455,205],[400,228],[500,175],[530,215],[480,230],[60,240],[160,240],[350,245],[520,250]];
+  for(const [x,y] of blobs){s+=`<ellipse cx="${x}" cy="${y}" rx="24" ry="17" fill="#bfe3a8" stroke="#6aa65c"/><circle cx="${x-6}" cy="${y}" r="2.6" fill="#3d8a3a"/><circle cx="${x+7}" cy="${y-3}" r="2.6" fill="#3d8a3a"/>`}
+  s+=`<circle cx="255" cy="200" r="52" fill="#eef4d8" stroke="#9cbf96" stroke-width="3"/>`;
+  for(const [x,y] of [[235,180],[255,172],[275,180],[245,198],[265,198]])s+=`<circle cx="${x}" cy="${y}" r="9" fill="#bcd8f2" stroke="#4d7fb3" stroke-width="2"/>`;
+  for(const [x,y] of [[238,222],[250,228],[262,228],[274,222],[256,216],[244,214],[268,214]])s+=`<circle cx="${x}" cy="${y}" r="5" fill="#f4cf9d" stroke="#b77c34" stroke-width="1.5"/>`;
+  for(let x=10;x<550;x+=36){if(x>=370&&x<442)continue;s+=`<rect x="${x}" y="262" width="36" height="22" fill="#eaf5e6" stroke="#9cbf96"/>`}
+  s+=`<path d="M372 262 Q392 262 400 273 Q392 284 372 284 Z" fill="#a6d98f" stroke="#5f9a52" stroke-width="2"/><path d="M440 262 Q420 262 412 273 Q420 284 440 284 Z" fill="#a6d98f" stroke="#5f9a52" stroke-width="2"/>`;
+  s+=`<rect x="10" y="284" width="540" height="6" fill="#f3e7a1" stroke="#cdbd63"/><path d="M406 290 L406 318" stroke="#8aa" stroke-dasharray="3 3"/></svg>`;
+  return s;
+}
+const LEAF=[
+  {n:'Cuticle',x:60,y:23,why:'Waxy layer that stops the leaf drying out.'},
+  {n:'Upper epidermis',x:130,y:39,why:'Clear protective layer of cells; lets light through.'},
+  {n:'Palisade mesophyll',x:190,y:92,why:'Tightly packed cells full of chloroplasts: most photosynthesis.'},
+  {n:'Spongy mesophyll',x:120,y:165,why:'Loose cells with air spaces between them.'},
+  {n:'Air space',x:58,y:192,why:'Lets CO₂, O₂ and water vapor move through the leaf.'},
+  {n:'Xylem',x:255,y:174,why:'Upper part of the vein: brings water in from the roots.'},
+  {n:'Phloem',x:256,y:224,why:'Lower part of the vein: carries sugar away.'},
+  {n:'Chloroplast',x:16,y:76,why:'Green organelles where photosynthesis happens.'},
+  {n:'Lower epidermis',x:500,y:273,l:1,why:'Bottom layer of cells, where most stomata are.'},
+  {n:'Guard cell',x:384,y:273,l:1,why:'One of the two cells that open and close the stoma.'},
+  {n:'Stoma',x:406,y:304,why:'The pore where gases enter and leave.'}];
+const DIAGRAMS={flower:{name:'Flower',svg:flowerSVG,parts:FLOWER,t:'r'},leaf:{name:'Leaf cross-section',svg:leafSVG,parts:LEAF,t:'s'}};
+
+/* ---------- state ---------- */
+const MODES=[{id:'quiz',name:'Quiz'},{id:'diagram',name:'Label it'},{id:'cards',name:'Flashcards'},{id:'sort',name:'Sort it'},{id:'progress',name:'My progress'}];
+let mode=store.get('mode','quiz'), topic=store.get('topic','all');
+let stats=store.get('stats',{}), missed=store.get('missed',{}), cardBox=store.get('box',{});
+let streak=0, best=store.get('best',0), round=null, recent=[];
+const music=LGMusic.init({game:'plant-lab',container:$('musicCtl'),song:'cozy',volume:.5});
+const stars=LGStars.mount($('starSlot'),{grownUps:()=>`<h3 style="margin-top:0">Ailani's progress</h3>${statRows()}`});
+$('sound').checked=store.get('sound',true);
+function record(t,ok){const s=stats[t]||[0,0];s[1]++;if(ok)s[0]++;stats[t]=s;store.set('stats',stats)}
+const pct=t=>{const s=stats[t];return s&&s[1]?Math.round(s[0]/s[1]*100):null};
+function statRows(){return Object.keys(TOPICS).map(t=>{const s=stats[t]||[0,0],p=pct(t);return `<div class="stat"><b>${TOPICS[t]}</b><span class="bar"><i style="width:${p||0}%"></i></span><span>${s[1]?`${s[0]}/${s[1]} (${p}%)`:'not yet'}</span></div>`}).join('')}
+const inTopic=x=>topic==='all'||x.t===topic;
+
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
+function note(f,t,d,v){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+function fx(fn){if(!$('sound').checked||!audio())return;ac.resume&&ac.resume();fn(ac.currentTime)}
+const sfx={good:()=>fx(t=>{music.duck();note(hz(76),t,.25,.12);note(hz(83),t+.08,.35,.12)}),bad:()=>fx(t=>{music.duck();note(hz(62),t,.3,.1);note(hz(58),t+.12,.4,.1)}),tap:()=>fx(t=>note(hz(88),t,.08,.05))};
+function scoreLine(){return `<span class="score">Streak <b>${streak}</b> · Best <b>${best}</b></span>`}
+function bump(ok){if(ok){streak++;if(streak>best){best=streak;store.set('best',best)}}else streak=0}
+
+/* ---------- quiz ---------- */
+function pickQ(){
+  const pool=Q.filter(inTopic);
+  // questions she's missed come back more often
+  const w=pool.map(q=>(recent.includes(q.id)?0.05:1)+(missed[q.id]||0)*2.5);
+  let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(r>w[i]){r-=w[i];i++}
+  return pool[i];
+}
+function quizRound(){
+  const q=pickQ();recent.push(q.id);if(recent.length>12)recent.shift();
+  const opts=shuffle([q.a,...q.w]);
+  round={kind:'quiz',q,opts,done:false,first:true};
+  $('panel').innerHTML=`<div class="meta"><span class="pill">${TOPICS[q.t]}</span>${scoreLine()}</div>
+    <p class="q">${esc(q.q)}</p><div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`;
+  document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>quizPick(+b.dataset.i)));
+}
+function quizPick(i){
+  const r=round;if(!r||r.kind!=='quiz'||r.done)return;
+  const b=document.querySelectorAll('.opt')[i];if(b.disabled)return;
+  const ok=r.opts[i]===r.q.a;
+  if(r.first){record(r.q.t,ok);if(ok){missed[r.q.id]=Math.max(0,(missed[r.q.id]||0)-1)}else missed[r.q.id]=(missed[r.q.id]||0)+1;store.set('missed',missed);bump(ok)}
+  if(ok){
+    r.done=true;b.classList.add('right');sfx.good();
+    let earned=r.first||stars.lenient()?1:0;if(r.first&&streak>0&&streak%10===0)earned++;stars.add(earned);
+    $('fb').innerHTML=`<b>${r.first?rand(['Correct.','Yes.','Nice.','Exactly.']):'Got it.'}</b>${earned?` +${earned} star${earned>1?'s':''}`:''}${r.first&&streak>0&&streak%10===0?` (${streak} in a row!)`:''}<div class="ex">${esc(r.q.e)}</div><div class="row"><button class="btn" id="next">Next question <kbd style="font:inherit;opacity:.7;font-size:13px">Enter</kbd></button></div>`;
+    $('next').addEventListener('click',newRound);$('next').focus({preventScroll:true});
+  }else{
+    r.first=false;b.classList.add('wrong');b.disabled=true;sfx.bad();
+    $('fb').innerHTML=`<b>Not that one.</b> Try again.`;
+  }
+  document.querySelector('.meta .score').outerHTML=scoreLine();
+}
+
+/* ---------- label the diagram ---------- */
+function diagramRound(key){
+  const keys=Object.keys(DIAGRAMS).filter(k=>topic==='all'||DIAGRAMS[k].t===topic);
+  const dk=key||(round&&round.kind==='diagram'&&keys.includes(round.dk)?round.dk:keys[0]||'flower');
+  const D=DIAGRAMS[dk];
+  round={kind:'diagram',dk,order:shuffle(D.parts.map((_,i)=>i)),at:0,found:[],miss:0,done:false};
+  $('panel').innerHTML=`<div class="meta">${Object.keys(DIAGRAMS).map(k=>`<button class="chip" style="background:${k===dk?'#1d2a22':'#ece9dc'};color:${k===dk?'#fff':'#1d2a22'}" data-d="${k}">${DIAGRAMS[k].name}</button>`).join('')}</div>
+    <div class="dwrap"><div class="diagram" id="dia">${D.svg()}</div>
+    <div><p class="q" style="margin-bottom:4px">Click the pin for:</p><div class="target" id="tgt"></div><p style="margin:0;color:var(--soft);font-size:15px" id="tprog"></p><ul class="found" id="found"></ul></div></div>`;
+  const svg=$('dia').querySelector('svg');
+  D.parts.forEach((p,i)=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','pin');g.dataset.i=i;
+    g.innerHTML=`<circle cx="${p.x}" cy="${p.y}" r="11"/><text x="${p.x}" y="${p.y+4.5}" text-anchor="middle">${i+1}</text>`;svg.appendChild(g)});
+  svg.addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)pinPick(+g.dataset.i)});
+  $('panel').querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{sfx.tap();diagramRound(b.dataset.d)}));
+  showTarget();
+}
+function showTarget(){
+  const r=round,D=DIAGRAMS[r.dk];
+  $('tgt').textContent=D.parts[r.order[r.at]].n;
+  $('tprog').textContent=`${r.at} of ${D.parts.length} found`;
+}
+function pinPick(i){
+  const r=round;if(!r||r.kind!=='diagram'||r.done)return;
+  const D=DIAGRAMS[r.dk],want=r.order[r.at],pin=$('dia').querySelector(`.pin[data-i="${i}"]`);
+  if(r.found.includes(i))return;
+  if(i===want){
+    r.found.push(i);pin.classList.remove('bad');pin.classList.add('done');sfx.good();record(D.t,!r.lastWrong);r.lastWrong=false;
+    const p=D.parts[i],svg=$('dia').querySelector('svg');
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',p.l?p.x-15:p.x+15);if(p.l)t.setAttribute('text-anchor','end');t.setAttribute('y',p.y+4);t.setAttribute('class','lbl');t.textContent=p.n;svg.appendChild(t);
+    $('found').innerHTML+=`<li><b>${esc(p.n)}</b>: ${esc(p.why)}</li>`;
+    $('fb').innerHTML='';r.at++;
+    if(r.at>=D.parts.length){r.done=true;const earned=r.miss===0?3:r.miss<=2?2:1;stars.add(earned);
+      $('tgt').textContent='All labeled!';$('tprog').textContent=`${D.parts.length} of ${D.parts.length} found, ${r.miss} miss${r.miss===1?'':'es'}`;
+      $('fb').innerHTML=`<b>Diagram complete.</b> +${earned} stars.<div class="row"><button class="btn" id="next">Do it again (new order)</button></div>`;$('next').addEventListener('click',()=>diagramRound(r.dk))}
+    else showTarget();
+  }else{
+    r.miss++;r.lastWrong=true;sfx.bad();pin.classList.add('bad');setTimeout(()=>pin.classList.remove('bad'),700);
+    $('fb').innerHTML=`<b>That's the ${esc(D.parts[i].n.toLowerCase())}.</b> ${esc(D.parts[i].why)} Keep looking for the ${esc(D.parts[want].n.toLowerCase())}.`;
+  }
+}
+
+/* ---------- flashcards (simple Leitner boxes: cards you know come back less) ---------- */
+function cardsRound(){
+  const pool=CARDS.filter(inTopic);
+  const w=pool.map(c=>(recent.includes('c'+c.id)?0.05:1)/Math.pow(2,cardBox[c.id]||0));
+  let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(r>w[i]){r-=w[i];i++}
+  const c=pool[i];recent.push('c'+c.id);if(recent.length>12)recent.shift();
+  const known=pool.filter(c=>(cardBox[c.id]||0)>=2).length;
+  round={kind:'cards',c,flipped:false};
+  $('panel').innerHTML=`<div class="meta"><span class="pill">${TOPICS[c.t]}</span><span>${known} of ${pool.length} cards known well</span></div>
+    <div class="flash"><div class="fc" id="fc" tabindex="0" role="button" aria-label="Flip card"><div class="face front"><b>${esc(c.term)}</b><small>Click or press Space to flip</small></div><div class="face back">${esc(c.def)}</div></div></div>
+    <div class="row" style="justify-content:center" id="cardBtns"><button class="btn alt" id="flip">Flip</button></div>`;
+  const flip=()=>{if(round.flipped)return;round.flipped=true;$('fc').classList.add('flip');sfx.tap();
+    $('cardBtns').innerHTML=`<button class="btn alt" id="again">Still learning</button><button class="btn" id="know">I knew it</button>`;
+    $('again').addEventListener('click',()=>cardRate(false));$('know').addEventListener('click',()=>cardRate(true))};
+  $('fc').addEventListener('click',flip);$('flip').addEventListener('click',flip);
+}
+function cardRate(ok){const id=round.c.id;cardBox[id]=ok?Math.min(4,(cardBox[id]||0)+1):0;store.set('box',cardBox);if(ok)sfx.good();newRound()}
+
+/* ---------- sort it ---------- */
+function sortRound(key){
+  const sets=SORTS.filter(inTopic);const S=key!=null?SORTS[key]:(sets.length?rand(sets):SORTS[0]);const si=SORTS.indexOf(S);
+  round={kind:'sort',si,items:shuffle(S.items),at:0,miss:0,done:false,placed:[[],[]]};
+  $('panel').innerHTML=`<div class="meta">${SORTS.map((s,i)=>`<button class="chip" style="background:${i===si?'#1d2a22':'#ece9dc'};color:${i===si?'#fff':'#1d2a22'}" data-s="${i}">${esc(s.name)}</button>`).join('')}</div>
+    <div class="sortitem" id="sitem"></div>
+    <div class="sortbtns"><button class="a" data-c="0">${esc(S.cats[0])} <kbd style="font:inherit;opacity:.7;font-size:13px">←</kbd></button><button class="b" data-c="1">${esc(S.cats[1])} <kbd style="font:inherit;opacity:.7;font-size:13px">→</kbd></button></div>
+    <div class="sorthead" style="margin-top:14px"><div class="bin a"><h3>${esc(S.cats[0])}</h3><div id="bin0"></div></div><div class="bin b"><h3>${esc(S.cats[1])}</h3><div id="bin1"></div></div></div>`;
+  $('panel').querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{sfx.tap();sortRound(+b.dataset.s)}));
+  $('panel').querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>sortPick(+b.dataset.c)));
+  $('sitem').textContent=round.items[0][0];
+}
+function sortPick(c){
+  const r=round;if(!r||r.kind!=='sort'||r.done)return;const S=SORTS[r.si];const [txt,ans]=r.items[r.at];
+  if(c===ans){sfx.good();record(S.t,!r.wrongNow);r.wrongNow=false;$(`bin${ans}`).innerHTML+=`<span class="it">${esc(txt)}</span>`;r.at++;$('fb').innerHTML='';
+    if(r.at>=r.items.length){r.done=true;const earned=r.miss===0?3:r.miss<=2?2:1;stars.add(earned);$('sitem').textContent='All sorted!';
+      $('fb').innerHTML=`<b>Done</b> with ${r.miss} mistake${r.miss===1?'':'s'}. +${earned} stars.<div class="row"><button class="btn" id="next">Another set</button></div>`;$('next').addEventListener('click',()=>sortRound())}
+    else $('sitem').textContent=r.items[r.at][0];}
+  else{r.miss++;r.wrongNow=true;sfx.bad();const si=$('sitem');si.classList.remove('shake');void si.offsetWidth;si.classList.add('shake');$('fb').innerHTML=`<b>Not quite.</b> "${esc(txt)}" goes with <b>${esc(S.cats[ans])}</b>. Click that side to keep going.`}
+}
+
+function progressView(){
+  const m=Object.entries(missed).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([id])=>Q[+id]).filter(Boolean);
+  const known=CARDS.filter(c=>(cardBox[c.id]||0)>=2).length;
+  $('panel').innerHTML=`<p class="q">Your progress</p>${statRows()}
+    <p style="margin:14px 0 4px">Flashcards known well: <b>${known} of ${CARDS.length}</b> · Best quiz streak: <b>${best}</b></p>
+    ${m.length?`<h3 style="margin:18px 0 6px">Questions to review</h3><ul>${m.map(q=>`<li><b>${esc(q.q)}</b><br><span style="color:var(--soft)">${esc(q.a)}. ${esc(q.e)}</span></li>`).join('')}</ul>`:'<p style="color:var(--soft)">No tricky questions yet. Missed quiz questions show up here.</p>'}
+    <div class="row"><button class="btn alt" id="reset">Reset my progress</button></div>`;
+  $('reset').addEventListener('click',()=>{if(!$('reset').dataset.sure){$('reset').dataset.sure=1;$('reset').textContent='Click again to reset everything';return}
+    stats={};missed={};cardBox={};best=0;['stats','missed','box','best'].forEach(k=>store.set(k,k==='best'?0:{}));progressView()});
+}
+
+function newRound(){$('fb').innerHTML='';({quiz:quizRound,diagram:()=>diagramRound(),cards:cardsRound,sort:()=>sortRound(),progress:progressView})[mode]()}
+function renderNav(){
+  $('modes').innerHTML=MODES.map(m=>`<button class="chip" data-mode="${m.id}" aria-pressed="${m.id===mode}">${m.name}</button>`).join('');
+  $('topics').innerHTML=[['all','All topics'],...Object.entries(TOPICS)].map(([k,n])=>{const p=k==='all'?null:pct(k);return `<button class="chip" data-topic="${k}" aria-pressed="${k===topic}">${n}${p!=null?`<small>${p}%</small>`:''}</button>`}).join('');
+}
+document.querySelector('nav').addEventListener('click',e=>{const m=e.target.closest('[data-mode]'),t=e.target.closest('[data-topic]');
+  if(m){mode=m.dataset.mode;store.set('mode',mode)}else if(t){topic=t.dataset.topic;store.set('topic',topic)}else return;sfx.tap();renderNav();newRound()});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea')||document.querySelector('.lgs-ov:not([hidden])'))return;
+  if(mode==='quiz'&&round&&round.kind==='quiz'){const n=+e.key;if(n>=1&&n<=4&&!round.done)quizPick(n-1);if(e.key==='Enter'&&round.done&&$('next'))$('next').click()}
+  if(mode==='cards'&&round&&round.kind==='cards'&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!round.flipped)$('fc').click()}
+  if(mode==='sort'&&round&&round.kind==='sort'&&!round.done){if(e.key==='ArrowLeft')sortPick(0);if(e.key==='ArrowRight')sortPick(1)}
+});
+$('sound').addEventListener('change',e=>store.set('sound',e.target.checked));
+renderNav();newRound();
+}
+</script>
+</body>
+</html>
