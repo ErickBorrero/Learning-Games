@@ -6,8 +6,9 @@ Fun practice games for school topics, made to play right on a laptop or tablet. 
 
 | Game | Subject | Folder |
 |---|---|---|
-| Tick Tock Time | Math: telling time on an analog clock | `games/tick-tock-time/` |
-| Word Wizards | English: nouns, verbs, adjectives, pronouns, adverbs | `games/word-wizards/` |
+| Tick Tock Time | Math: telling time on an analog clock (Riley) | `games/tick-tock-time/` |
+| Word Wizards | English: nouns, verbs, adjectives, pronouns, adverbs (Riley) | `games/word-wizards/` |
+| Letter Trails | Tracing capital and small letters with a finger, made for phones (Ezra) | `games/letter-trails/` |
 
 The home page (`index.html`) links to every game. A "Who's playing?" menu at the top filters the games by kid: each game card has `data-kids="..."` listing who it's for (`ezra`, `riley`, `ailani`, space separated).
 

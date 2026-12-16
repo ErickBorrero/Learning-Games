@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffcf5c">
+<title>Letter Trails</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffcf5c;--panel:#fffdf4;--ink:#2b2140;--soft:#6b5f80;--ok:#1fa365}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:18px;min-height:52px;min-width:52px}
+button:focus-visible{outline:3px solid #2f6fe4;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;gap:8px;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px 6px;flex-wrap:wrap}
+.top a{display:grid;place-items:center;background:var(--panel);border-radius:18px;width:52px;height:52px;color:var(--ink);text-decoration:none;font-size:26px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.top h1{margin:0;font-size:clamp(22px,5vw,34px);flex:1;line-height:1}
+.tb{background:var(--panel);padding:0 14px;font-weight:600;font-size:20px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.tb[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.tb svg{width:26px;height:26px;vertical-align:middle}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;width:46px;min-width:46px;min-height:46px;background:rgba(255,255,255,.55);font-size:22px;font-weight:700;scroll-snap-align:center;position:relative}
+.strip button.cur{background:var(--ink);color:#fff}
+.strip button.got::after{content:"";position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid #fff}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 12px;min-height:0;position:relative}
+.board{background:var(--panel);border-radius:32px;box-shadow:0 8px 0 rgba(0,0,0,.12);width:min(100%,560px);flex:1;max-height:640px;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+#pad{width:100%;height:100%;touch-action:none;display:block}
+.pic{position:absolute;top:12px;right:16px;font-size:clamp(40px,10vw,64px);line-height:1;transition:transform .3s}
+.pic.big{animation:bounce .9s}
+@keyframes bounce{30%{transform:scale(1.6) rotate(-8deg)}60%{transform:scale(1.2) rotate(6deg)}}
+.word{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:clamp(26px,6vw,38px);font-weight:600;opacity:0;transition:.3s}
+.word.on{opacity:1}
+.word b{color:var(--hot,#e5484d)}
+.bottom{display:flex;gap:10px;justify-content:center;padding:10px 12px max(12px,env(safe-area-inset-bottom));flex-wrap:wrap;align-items:center}
+.big{background:var(--panel);font-size:24px;font-weight:700;padding:0 22px;min-height:60px;box-shadow:0 5px 0 rgba(0,0,0,.15);display:inline-flex;gap:8px;align-items:center}
+.big svg{width:30px;height:30px}
+.big.go{background:#2f6fe4;color:#fff;box-shadow:0 5px 0 #1d4aa3}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.music{font-size:15px;color:var(--soft);width:100%;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(20,15,40,.55);display:grid;place-items:center;padding:12px;z-index:5}
+.overlay[hidden]{display:none}
+.sheet{background:var(--panel);border-radius:28px;width:min(100%,640px);max-height:92vh;overflow:auto;padding:18px}
+.sheet h2{margin:0 0 10px;font-size:30px;display:flex;justify-content:space-between;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.cell{background:#f1ece0;border-radius:16px;aspect-ratio:1;display:grid;place-items:center;font-size:26px;font-weight:700;position:relative;color:#b3aac4}
+.cell.got{background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.1)}
+.cell .e{position:absolute;bottom:2px;right:4px;font-size:20px}
+.count{font-size:20px;margin:0 0 10px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../../" aria-label="All games">&larr;</a>
+  <h1>Letter Trails</h1>
+  <button class="tb" id="caseBtn" aria-label="Switch big and small letters">ABC</button>
+  <button class="tb" id="boardBtn" aria-label="My letters"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb400" stroke="#c77f00" stroke-width="1.2" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg> <span id="gotCount">0</span></button>
+</div>
+<div class="strip" id="strip" aria-label="Pick a letter"></div>
+<div class="stage">
+  <div class="board">
+    <svg id="pad" viewBox="-15 -2 130 152" role="img" aria-label="Letter to trace"></svg>
+    <div class="pic" id="pic" aria-hidden="true"></div>
+    <div class="word" id="word"></div>
+  </div>
+</div>
+<div class="bottom">
+  <button class="big" id="hear" aria-label="Hear it"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+  <button class="big" id="again" aria-label="Trace again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="big go" id="next" aria-label="Next letter">Next <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l8 8-8 8" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="music"><span id="musicCtl"></span></div>
+</div>
+<div class="overlay" id="boardSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bt">
+    <h2><span id="bt">My letters</span><button class="tb" id="closeBoard" aria-label="Close">&times;</button></h2>
+    <p class="count" id="boardCount"></p>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script src="../../shared/music.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('lt-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('lt-'+k,JSON.stringify(v))}catch(e){}}};
+
+/* Letters are drawn on a 100-wide grid. Capitals: top 10, bottom (baseline) 110.
+   Small letters: middle line 50, baseline 110, tall parts start at 10, tails go down to 140.
+   Each stroke is one path, in the order and direction kids are taught to write it. */
+const A_CURVE='M75 62 C65 45 25 45 25 80 C25 115 75 115 75 80';
+const UPPER={
+A:['M50 10 L15 110','M50 10 L85 110','M28 72 L72 72'],
+B:['M20 10 L20 110','M20 10 L55 10 Q80 10 80 34 Q80 58 55 58 L20 58','M20 58 L58 58 Q85 58 85 84 Q85 110 58 110 L20 110'],
+C:['M80 25 C65 5 20 5 18 60 C20 115 65 115 80 95'],
+D:['M20 10 L20 110','M20 10 L45 10 Q85 10 85 60 Q85 110 45 110 L20 110'],
+E:['M20 10 L20 110','M20 10 L80 10','M20 60 L70 60','M20 110 L80 110'],
+F:['M20 10 L20 110','M20 10 L80 10','M20 60 L70 60'],
+G:['M82 28 C65 5 18 5 18 60 C18 115 80 118 82 70 L55 70'],
+H:['M20 10 L20 110','M80 10 L80 110','M20 60 L80 60'],
+I:['M50 10 L50 110','M25 10 L75 10','M25 110 L75 110'],
+J:['M70 10 L70 82 C70 115 20 115 20 85','M45 10 L90 10'],
+K:['M22 10 L22 110','M80 10 L22 68','M40 52 L82 110'],
+L:['M22 10 L22 110','M22 110 L80 110'],
+M:['M15 110 L15 10','M15 10 L50 75 L85 10 L85 110'],
+N:['M20 110 L20 10','M20 10 L80 110 L80 10'],
+O:['M50 10 C10 10 10 110 50 110 C90 110 90 10 50 10'],
+P:['M20 10 L20 110','M20 10 L55 10 Q82 10 82 36 Q82 62 55 62 L20 62'],
+Q:['M50 10 C10 10 10 110 50 110 C90 110 90 10 50 10','M58 80 L85 112'],
+R:['M20 10 L20 110','M20 10 L55 10 Q82 10 82 36 Q82 62 55 62 L20 62','M48 62 L82 110'],
+S:['M80 25 C70 5 20 5 22 32 C25 55 80 55 80 82 C80 115 25 115 18 92'],
+T:['M15 10 L85 10','M50 10 L50 110'],
+U:['M20 10 L20 75 C20 115 80 115 80 75 L80 10'],
+V:['M15 10 L50 110 L85 10'],
+W:['M10 10 L30 110 L50 40 L70 110 L90 10'],
+X:['M18 10 L82 110','M82 10 L18 110'],
+Y:['M15 10 L50 60','M85 10 L50 60 L50 110'],
+Z:['M18 10 L82 10 L18 110 L82 110']};
+const LOWER={
+a:[A_CURVE,'M75 50 L75 110'],
+b:['M22 10 L22 110','M22 80 C22 45 80 45 80 80 C80 115 22 115 22 80'],
+c:['M75 60 C62 42 25 45 25 80 C25 115 62 118 75 100'],
+d:[A_CURVE,'M75 10 L75 110'],
+e:['M25 80 L75 80 C75 45 25 45 25 80 C25 115 62 118 75 100'],
+f:['M70 18 C60 5 40 8 40 30 L40 110','M22 52 L62 52'],
+g:[A_CURVE,'M75 50 L75 125 C75 145 35 145 28 130'],
+h:['M22 10 L22 110','M22 75 C22 45 78 45 78 75 L78 110'],
+i:['M50 50 L50 110','M50 27 L50 29'],
+j:['M55 50 L55 125 C55 145 25 145 20 130','M55 27 L55 29'],
+k:['M22 10 L22 110','M72 50 L22 88','M40 75 L75 110'],
+l:['M50 10 L50 110'],
+m:['M15 50 L15 110','M15 72 C15 45 50 45 50 72 L50 110','M50 72 C50 45 85 45 85 72 L85 110'],
+n:['M22 50 L22 110','M22 75 C22 45 78 45 78 75 L78 110'],
+o:['M50 50 C20 50 20 110 50 110 C80 110 80 50 50 50'],
+p:['M22 50 L22 140','M22 80 C22 45 80 45 80 80 C80 115 22 115 22 80'],
+q:[A_CURVE,'M75 50 L75 140'],
+r:['M25 50 L25 110','M25 75 C30 50 60 45 75 55'],
+s:['M72 58 C62 45 28 45 30 64 C32 80 72 76 72 94 C72 116 30 116 25 100'],
+t:['M45 20 L45 110','M25 50 L68 50'],
+u:['M22 50 L22 85 C22 115 78 115 78 85','M78 50 L78 110'],
+v:['M20 50 L50 110 L80 50'],
+w:['M10 50 L30 110 L50 65 L70 110 L90 50'],
+x:['M22 50 L78 110','M78 50 L22 110'],
+y:['M20 50 L50 110','M80 50 L40 140'],
+z:['M22 50 L78 50 L22 110 L78 110']};
+const WORDS={A:['apple','🍎'],B:['bear','🐻'],C:['cat','🐱'],D:['dog','🐶'],E:['elephant','🐘'],F:['fish','🐟'],G:['grapes','🍇'],H:['house','🏠'],I:['ice cream','🍦'],J:['juice','🧃'],K:['kite','🪁'],L:['lion','🦁'],M:['moon','🌙'],N:['nose','👃'],O:['octopus','🐙'],P:['pizza','🍕'],Q:['queen','👑'],R:['rainbow','🌈'],S:['sun','☀️'],T:['tree','🌳'],U:['umbrella','☂️'],V:['volcano','🌋'],W:['whale','🐳'],X:['fox','🦊'],Y:['yo-yo','🪀'],Z:['zebra','🦓']};
+const COLORS=['#e5484d','#2f6fe4','#1a9a5c','#9b51e0','#e07b00','#d6336c','#0c8599'];
+const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+let upper=store.get('upper',true), idx=store.get('idx',0), got=store.get('got',{});
+let strokes=[], cur=0, done=false, color=COLORS[0], drawing=false;
+const NS='http://www.w3.org/2000/svg', pad=$('pad');
+const el=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);(p||pad).appendChild(e);return e};
+const letter=()=>upper?ABC[idx]:ABC[idx].toLowerCase();
+const key=()=>letter()+(upper?'U':'L');
+
+/* ---------- sound ---------- */
+const music=LGMusic.init({game:'letter-trails',container:$('musicCtl'),song:'musicbox',volume:.5});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
+function note(f,t,d,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05);
+  const o2=ac.createOscillator(),g2=ac.createGain();o2.frequency.value=f*4;g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(v*.3,t+.008);g2.gain.exponentialRampToValueAtTime(.0001,t+d*.25);o2.connect(g2).connect(ac.destination);o2.start(t);o2.stop(t+d)}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+let lastTick=0;
+function tick(p){if(!audio())return;const t=ac.currentTime;if(t-lastTick<.07)return;lastTick=t;note(hz(72+Math.round(p*12)),t,.12,.05)}
+function chime(){if(!audio())return;music.duck();const t=ac.currentTime;[72,76,79].forEach((n,i)=>note(hz(n),t+i*.08,.35,.2))}
+function fanfare(){if(!audio())return;music.duck();const t=ac.currentTime;[72,76,79,84,88].forEach((n,i)=>note(hz(n),t+i*.1,.6,.25));note(hz(96),t+.55,1.2,.12)}
+function say(text){
+  if(!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.85;u.pitch=1.1;
+    const vs=speechSynthesis.getVoices();const v=vs.find(v=>/en-US/i.test(v.lang)&&/female|samantha|zira|aria|jenny|google us/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
+    music.duck();speechSynthesis.speak(u)}catch(e){}
+}
+const spokenLetter=()=>(upper?'big ':'little ')+ABC[idx];
+
+/* ---------- draw a letter ---------- */
+function build(){
+  pad.innerHTML=''; pad.setAttribute('viewBox',upper?'-15 -2 130 126':'-15 -2 130 152'); done=false; cur=0; color=COLORS[idx%COLORS.length];
+  document.documentElement.style.setProperty('--hot',color);
+  // writing lines
+  const lines=upper?[[10,'#d9d2c3'],[60,'#ece6d8'],[110,'#cfc6b4']]:[[10,'#ece6d8'],[50,'#d9d2c3'],[110,'#cfc6b4'],[140,'#ece6d8']];
+  for(const [y,c] of lines)el('line',{x1:-12,x2:112,y1:y,y2:y,stroke:c,'stroke-width':1.4,'stroke-dasharray':y===60||y===50?'4 4':''});
+  const defs=(upper?UPPER:LOWER)[letter()];
+  strokes=defs.map(d=>{
+    const g=el('g',{});
+    const base=el('path',{d,fill:'none',stroke:'#ebe4d6','stroke-width':17,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+    const guide=el('path',{d,fill:'none',stroke:'#b9b0c9','stroke-width':2.4,'stroke-dasharray':'0.1 5','stroke-linecap':'round'},g);
+    const ink=el('path',{d,fill:'none',stroke:color,'stroke-width':14,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+    const L=Math.max(base.getTotalLength(),.5);
+    ink.style.strokeDasharray=L+' '+(L+10); ink.style.strokeDashoffset=L;
+    const pts=[];for(let s=0;s<=L;s+=1)pts.push(base.getPointAtLength(s));
+    return {g,base,guide,ink,L,pts,prog:0,dot:L<4};
+  });
+  // start markers: numbered dots and a little arrow showing which way to go
+  strokes.forEach((s,i)=>{
+    const p0=s.pts[0], p1=s.pts[Math.min(s.pts.length-1,8)];
+    s.mark=el('g',{});
+    el('circle',{cx:p0.x,cy:p0.y,r:7.5,fill:'#1fa365',stroke:'#fff','stroke-width':2},s.mark);
+    const t=el('text',{x:p0.x,y:p0.y+3.6,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#fff','font-family':'Fredoka, sans-serif'},s.mark);t.textContent=i+1;
+    if(!s.dot){const a=Math.atan2(p1.y-p0.y,p1.x-p0.x)*180/Math.PI;
+      const ar=el('path',{d:'M0 -4 L7 0 L0 4',fill:'none',stroke:'#1fa365','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round',transform:`translate(${p0.x+Math.cos(a*Math.PI/180)*13} ${p0.y+Math.sin(a*Math.PI/180)*13}) rotate(${a})`},s.mark)}
+  });
+  // the "follow me" star rides along the stroke being traced
+  star=el('g',{'pointer-events':'none'});
+  el('circle',{r:9,fill:'#fff',stroke:color,'stroke-width':2.5},star);
+  el('path',{d:'M0 -6 L1.8 -1.9 6 -1.5 2.8 1.3 3.7 5.5 0 3.3 -3.7 5.5 -2.8 1.3 -6 -1.5 -1.8 -1.9Z',fill:'#ffb400'},star);
+  refresh();
+  const [w,e]=WORDS[ABC[idx]];
+  $('pic').textContent=e; $('pic').classList.remove('big');
+  $('word').classList.remove('on');
+  const L=letter(), wi=w.toLowerCase().indexOf(L.toLowerCase());
+  $('word').innerHTML=ABC[idx]==='X'?`f o <b>x</b>`.replace(/ /g,''):(wi>=0?`${w.slice(0,wi)}<b>${w[wi]}</b>${w.slice(wi+1)}`:w);
+  renderStrip();
+}
+let star;
+function refresh(){
+  strokes.forEach((s,i)=>{
+    s.ink.style.strokeDashoffset=s.L-(s.prog>=s.pts.length-1?s.L+1:s.prog);
+    s.guide.style.opacity=i===cur?1:i<cur?0:.45;
+    s.base.style.opacity=i<=cur?1:.55;
+    s.mark.style.display=(i===cur&&!done&&s.prog<2)?'':'none';
+  });
+  if(done){star.style.display='none';return}
+  const s=strokes[cur], p=s.pts[Math.min(Math.round(s.prog),s.pts.length-1)];
+  star.style.display=s.prog<2?'none':''; star.setAttribute('transform',`translate(${p.x} ${p.y})`);
+}
+
+/* ---------- tracing ---------- */
+const TOL=17;
+function toSvg(e){const pt=pad.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(pad.getScreenCTM().inverse())}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+pad.addEventListener('pointerdown',e=>{
+  if(done)return; e.preventDefault(); audio()&&ac.resume&&ac.resume();
+  const p=toSvg(e), s=strokes[cur];
+  const at=s.pts[Math.round(s.prog)];
+  if(dist(p,at)<=TOL*1.4){drawing=true;pad.setPointerCapture(e.pointerId);if(s.dot){finishStroke();return}advance(p)}
+  else wiggle(s);
+});
+pad.addEventListener('pointermove',e=>{if(drawing&&!done)advance(toSvg(e))});
+const stop=()=>{drawing=false};
+pad.addEventListener('pointerup',stop);pad.addEventListener('pointercancel',stop);
+function advance(p){
+  const s=strokes[cur]; let best=-1;
+  const from=Math.round(s.prog), to=Math.min(s.pts.length-1,from+14);
+  for(let j=from;j<=to;j++)if(dist(p,s.pts[j])<=TOL)best=j;
+  if(best>s.prog){s.prog=best;tick(best/s.pts.length);refresh()}
+  if(s.prog>=s.pts.length-3)finishStroke();
+}
+function finishStroke(){
+  const s=strokes[cur]; s.prog=s.pts.length-1; drawing=false;
+  if(cur<strokes.length-1){cur++;chime();refresh()}
+  else{done=true;refresh();celebrate()}
+}
+function wiggle(s){const m=s.mark;m.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:400,transformOrigin:'center'})}
+
+function celebrate(){
+  fanfare(); confetti();
+  const k=key(); const first=!got[k]; got[k]=true; store.set('got',got); updateCount();
+  $('pic').classList.add('big'); $('word').classList.add('on');
+  const [w]=WORDS[ABC[idx]];
+  setTimeout(()=>say(`Yay! ${ABC[idx]}! ${ABC[idx]==='X'?'X is in fox.':`${ABC[idx]} is for ${w}.`}`),500);
+  renderStrip();
+  $('next').animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:600,iterations:2});
+}
+
+/* ---------- letter strip, board ---------- */
+function renderStrip(){
+  $('strip').innerHTML=ABC.map((c,i)=>`<button data-i="${i}" class="${i===idx?'cur':''} ${got[(upper?c:c.toLowerCase())+(upper?'U':'L')]?'got':''}" aria-label="Letter ${c}">${upper?c:c.toLowerCase()}</button>`).join('');
+  const b=$('strip').children[idx]; b&&b.scrollIntoView({inline:'center',block:'nearest'});
+}
+$('strip').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)});
+function go(i){idx=(i+26)%26;store.set('idx',idx);build();setTimeout(()=>say(`Trace ${spokenLetter()}.`),150)}
+function updateCount(){$('gotCount').textContent=Object.keys(got).length}
+$('caseBtn').addEventListener('click',()=>{upper=!upper;store.set('upper',upper);$('caseBtn').textContent=upper?'ABC':'abc';go(idx)});
+$('next').addEventListener('click',()=>go(idx+1));
+$('again').addEventListener('click',()=>{build()});
+$('hear').addEventListener('click',()=>{const [w]=WORDS[ABC[idx]];say(`${spokenLetter()}. ${ABC[idx]==='X'?'X is in fox.':`${ABC[idx]} is for ${w}.`}`)});
+$('boardBtn').addEventListener('click',()=>{
+  const n=Object.keys(got).length;
+  $('boardCount').textContent=n?`You traced ${n} letter${n===1?'':'s'}! Tap one to trace it.`:'Trace letters to fill your board!';
+  $('grid').innerHTML=ABC.map((c,i)=>[c,c.toLowerCase()].map(l=>{const k=l+(l===c?'U':'L');return `<button class="cell ${got[k]?'got':''}" data-i="${i}" data-u="${l===c}" aria-label="${l===c?'big':'little'} ${c}">${l}${got[k]?`<span class="e">${WORDS[c][1]}</span>`:''}</button>`}).join('')).join('');
+  $('boardSheet').hidden=false;
+});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;upper=b.dataset.u==='true';store.set('upper',upper);$('caseBtn').textContent=upper?'ABC':'abc';$('boardSheet').hidden=true;go(+b.dataset.i)});
+$('closeBoard').addEventListener('click',()=>$('boardSheet').hidden=true);
+$('boardSheet').addEventListener('click',e=>{if(e.target.id==='boardSheet')$('boardSheet').hidden=true});
+
+/* ---------- confetti ---------- */
+const cv=$('confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  cv.width=innerWidth;cv.height=innerHeight;
+  for(let i=0;i<110;i++)bits.push({x:innerWidth/2,y:innerHeight*.45,vx:(Math.random()-.5)*16,vy:-Math.random()*13-4,r:Math.random()*7+5,c:COLORS[i%COLORS.length],a:Math.random()*6,life:95});
+  if(!raf)raf=requestAnimationFrame(step);
+}
+function step(){cx.clearRect(0,0,cv.width,cv.height);bits=bits.filter(p=>p.life-->0);
+  for(const p of bits){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()}
+  raf=bits.length?requestAnimationFrame(step):0;if(!raf)cx.clearRect(0,0,cv.width,cv.height)}
+
+$('caseBtn').textContent=upper?'ABC':'abc';
+updateCount(); build();
+}
+</script>
+</body>
+</html>
