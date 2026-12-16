@@ -11,6 +11,7 @@ Fun practice games for school topics, made to play right on a laptop or tablet. 
 | Coin Count | Math: counting money, making amounts, making change (Riley) | `games/coin-count/` |
 | Plant Lab | Biology: plants unit (quiz, label diagrams, flashcards, sorting) (Ailani) | `games/plant-lab/` |
 | Radical Rush | Algebra: square roots, simplifying, multiplying, adding, rationalizing, cube roots, variables (Ailani) | `games/radical-rush/` |
+| Add It Up | Math: adding (and optional taking away) with pictures up to 5 or 10, read aloud, for phones (Ezra) | `games/add-it-up/` |
 | Letter Trails | Tracing capital and small letters with a finger, made for phones (Ezra) | `games/letter-trails/` |
 
 The home page (`index.html`) links to every game. A "Who's playing?" menu at the top filters the games by kid: each game card has `data-kids="..."` listing who it's for (`ezra`, `riley`, `ailani`, space separated).
