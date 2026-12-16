@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin Count</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#9fd9a4;--panel:#fffdf4;--ink:#2b2140;--soft:#6b5f80;--ok:#1fa365;--tint:#eef7ec;--blue:#2f6fe4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px;border-radius:14px}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{max-width:1100px;margin:auto;padding:18px 16px 6px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.home{color:var(--ink);font-weight:600;text-decoration:none;opacity:.8;font-size:16px}
+h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05}
+nav{max-width:1100px;margin:auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel);padding:6px 16px;font-weight:500;opacity:.85}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);opacity:1}
+.sep{flex-basis:100%;height:0}
+main{max-width:1100px;margin:auto;padding:8px 16px 32px}
+.card{background:var(--panel);border-radius:28px;padding:22px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.q{font-size:clamp(22px,3.4vw,30px);font-weight:600;line-height:1.25;margin:0 0 14px}
+.tray{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;background:#f3ead6;border-radius:24px;padding:18px;min-height:130px}
+.tray .c{display:inline-block;line-height:0}
+.choices{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:16px}
+.choice{background:var(--tint);padding:10px 16px;font-size:30px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.choice.right{background:var(--ok);color:#fff}.choice.wrong{opacity:.4}
+.fb{min-height:3.2em;margin-top:16px;font-size:19px;line-height:1.45}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.step{display:inline-flex;align-items:center;gap:6px;background:var(--tint);border-radius:999px;padding:2px 10px 2px 4px;font-weight:600}
+.step svg{display:block}
+.arrow{color:var(--soft)}
+.btn{background:var(--blue);color:#fff;padding:10px 24px;font-size:22px;font-weight:600;box-shadow:0 4px 0 #1d4aa3}
+.btn.alt{background:var(--ink);color:var(--panel);box-shadow:none;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.tools{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px;font-size:15px;color:var(--soft);align-items:center}
+.tools label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.tools input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+/* make the amount */
+.target{font-size:clamp(44px,9vw,70px);font-weight:700;line-height:1;margin:4px 0 12px}
+.bank{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:10px 0}
+.bank button{background:transparent;padding:4px;border-radius:50%;line-height:0;min-height:0;transition:transform .1s}
+.bank button.bill{border-radius:10px}
+.bank button:hover{transform:translateY(-3px)}.bank button:active{transform:scale(.92)}
+.bank small{display:block;text-align:center;font-size:14px;line-height:1.2;margin-top:4px;color:var(--soft)}
+.purse{background:#f3ead6;border:3px dashed #c9b98e;border-radius:24px;padding:14px;min-height:120px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.purse .c{background:none;padding:0;line-height:0;min-height:0;border-radius:50%}
+.purse:empty::before{content:"Tap coins above to put them here. Tap a coin here to take it back.";color:var(--soft);font-size:16px}
+.total{font-size:20px;font-weight:600;margin-top:8px}
+/* shop */
+.shop{display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+.tag{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 18px;text-align:center}
+.tag .e{font-size:64px;line-height:1}.tag b{display:block;font-size:30px}
+.paid{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600}
+/* learn */
+.learn{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.lc{background:var(--tint);border-radius:22px;padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.lc h2{margin:0;font-size:26px;line-height:1.1}.lc .v{font-size:28px;font-weight:700;color:#1a7a40}
+.lc p{margin:0;font-size:16px}
+.tip{background:#fff6d6;border-radius:18px;padding:12px 16px;margin-top:14px}
+.pop{animation:pop .4s}@keyframes pop{50%{transform:scale(1.15)}}
+.shake{animation:shake .4s}@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
+</style>
+</head>
+<body>
+<header>
+  <div><a class="home" href="../../">&larr; All games</a><h1>Coin Count</h1></div>
+  <div id="starSlot"></div>
+</header>
+<nav aria-label="Game settings">
+  <div id="modes" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  <div class="sep"></div>
+  <div id="levels" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+</nav>
+<main>
+  <section class="card">
+    <div id="panel" aria-live="polite"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="tools">
+      <label><input type="checkbox" id="vals"> Show values on coins</label>
+      <span id="musicCtl"></span>
+      <label><input type="checkbox" id="sound" checked> Sound effects</label>
+    </div>
+  </section>
+</main>
+<canvas id="confetti"></canvas>
+<script src="../../shared/music.js"></script>
+<script src="../../shared/stars.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('cc-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cc-'+k,JSON.stringify(v))}catch(e){}}};
+const rand=a=>a[Math.floor(Math.random()*a.length)], ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- money ---------- */
+const MONEY={
+  p:{name:'penny',plural:'pennies',v:1,mm:19.05,fill:'#d08a52',dark:'#8d4b20',rim:'ONE CENT',fact:'Brown or copper colored. The only coin that isn\'t silver.'},
+  n:{name:'nickel',plural:'nickels',v:5,mm:21.21,fill:'#c4c7cc',dark:'#7d8187',rim:'FIVE CENTS',fact:'Bigger than a dime, but worth less! Smooth edge.'},
+  d:{name:'dime',plural:'dimes',v:10,mm:17.91,fill:'#dadde2',dark:'#8a8e95',rim:'ONE DIME',fact:'The smallest coin, but worth 10 pennies. Bumpy edge.'},
+  q:{name:'quarter',plural:'quarters',v:25,mm:24.26,fill:'#cfd2d8',dark:'#80858c',rim:'QUARTER DOLLAR',fact:'The biggest coin. 4 quarters make a dollar. Bumpy edge.'},
+  b1:{name:'dollar bill',plural:'dollar bills',v:100,bill:true,fact:'Worth 100 cents, the same as 4 quarters.'},
+  b5:{name:'five-dollar bill',plural:'five-dollar bills',v:500,bill:true,fact:'Worth 5 dollar bills.'}
+};
+let uid=0;
+function art(k,scale=1){
+  const m=MONEY[k], show=$('vals').checked||mode==='learn';
+  if(m.bill){
+    const w=150*scale,h=64*scale,n=m.v/100;
+    return `<svg width="${w}" height="${h}" viewBox="0 0 150 64" role="img" aria-label="${m.name}"><rect x="1.5" y="1.5" width="147" height="61" rx="6" fill="#d9ead0" stroke="#5f8a4e" stroke-width="3"/><rect x="9" y="8" width="132" height="48" rx="4" fill="none" stroke="#8fb37f" stroke-width="1.5"/><ellipse cx="75" cy="32" rx="17" ry="20" fill="#bcd6ae" stroke="#5f8a4e" stroke-width="1.5"/><text x="20" y="25" font-size="15" font-weight="700" fill="#3d6630" font-family="Fredoka,sans-serif">${n}</text><text x="130" y="52" font-size="15" font-weight="700" fill="#3d6630" text-anchor="middle" font-family="Fredoka,sans-serif">${n}</text><text x="75" y="58" font-size="7" fill="#3d6630" text-anchor="middle" font-family="Fredoka,sans-serif" letter-spacing="1">${n===1?'ONE DOLLAR':'FIVE DOLLARS'}</text>${show?`<text x="75" y="38" text-anchor="middle" font-size="16" font-weight="700" fill="#2b2140" font-family="Fredoka,sans-serif">$${n}</text>`:''}</svg>`;
+  }
+  const px=m.mm*3.3*scale, id='r'+(uid++);
+  return `<svg width="${px}" height="${px}" viewBox="-50 -50 100 100" role="img" aria-label="${m.name}"><defs><radialGradient id="g${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".45" stop-color="${m.fill}"/><stop offset="1" stop-color="${m.dark}"/></radialGradient><path id="${id}" d="M-36 0 A36 36 0 1 1 36 0 A36 36 0 1 1 -36 0"/></defs>
+    <circle r="48" fill="${m.dark}"/><circle r="45" fill="url(#g${id})"/>${k==='d'||k==='q'?`<circle r="47" fill="none" stroke="${m.fill}" stroke-width="2" stroke-dasharray="1.2 1.6"/>`:''}
+    <circle r="31" fill="none" stroke="${m.dark}" stroke-opacity=".45" stroke-width="1.5"/>
+    <text font-size="${k==='q'?10.5:12}" font-weight="700" fill="${m.dark}" font-family="Fredoka,sans-serif" letter-spacing="1"><textPath href="#${id}" startOffset="${k==='q'?'4%':'12%'}">${m.rim}</textPath></text>
+    ${show?`<text y="9" text-anchor="middle" font-size="${m.v>=10?26:28}" font-weight="700" fill="#2b2140" font-family="Fredoka,sans-serif">${m.v}¢</text>`:`<text y="7" text-anchor="middle" font-size="18" fill="${m.dark}" fill-opacity=".7">★</text>`}</svg>`;
+}
+const fmt=c=>(c<100&&level<3)?`${c}¢`:`$${(c/100).toFixed(2)}`;
+const words=c=>c<100?`${c} cent${c===1?'':'s'}`:`${Math.floor(c/100)} dollar${c>=200?'s':''}${c%100?` and ${c%100} cent${c%100===1?'':'s'}`:''}`;
+const ORDERK=['b5','b1','q','d','n','p'];
+const total=list=>list.reduce((s,k)=>s+MONEY[k].v,0);
+function fewest(c,kinds){const out=[];for(const k of ORDERK)if(kinds.includes(k))while(c>=MONEY[k].v){out.push(k);c-=MONEY[k].v}return out}
+
+/* ---------- settings ---------- */
+const LEVELS=[
+  {id:1,name:'Pennies, nickels, dimes',kinds:['d','n','p'],max:50},
+  {id:2,name:'+ Quarters',kinds:['q','d','n','p'],max:100},
+  {id:3,name:'+ Dollar bills',kinds:['b1','q','d','n','p'],max:500}];
+const MODES=[{id:'learn',name:'Meet the money'},{id:'count',name:'Count it'},{id:'make',name:'Make the amount'},{id:'shop',name:'Store: make change'}];
+let mode=store.get('mode','learn'), level=store.get('level',1), round=null, streak=0;
+const lv=()=>LEVELS.find(l=>l.id===level)||LEVELS[0];
+$('vals').checked=store.get('vals',true); $('sound').checked=store.get('sound',true);
+
+const music=LGMusic.init({game:'coin-count',container:$('musicCtl'),song:'island'});
+const stars=LGStars.mount($('starSlot'));
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
+function note(f,t,d,v,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+function fx(fn){if(!$('sound').checked||!audio())return;ac.resume&&ac.resume();fn(ac.currentTime)}
+const sfx={
+  clink:()=>fx(t=>{note(hz(96+ri(0,4)),t,.18,.12);note(hz(103),t+.03,.12,.06)}),
+  tap:()=>fx(t=>note(hz(84),t,.12,.1)),
+  yay:()=>fx(t=>{music.duck();[72,76,79,84].forEach((n,i)=>note(hz(n),t+i*.09,.5,.22));[96,100,103].forEach((n,i)=>note(hz(n),t+.4+i*.06,.25,.08))}),
+  oops:()=>fx(t=>{music.duck();note(hz(67),t,.35,.18);note(hz(64),t+.16,.5,.18)})
+};
+
+/* ---------- counting help: biggest first, then count on ---------- */
+function countSteps(list){
+  const sorted=[...list].sort((a,b)=>MONEY[b].v-MONEY[a].v);let run=0;
+  return `<div class="steps">${sorted.map((k,i)=>{run+=MONEY[k].v;return `${i?'<span class="arrow">&rarr;</span>':''}<span class="step">${art(k,.42)}${fmt(run)}</span>`}).join('')}</div>`;
+}
+function tipFor(list){
+  const kinds=[...new Set(list)].sort((a,b)=>MONEY[b].v-MONEY[a].v);
+  return `Start with the biggest value and count on: ${kinds.map(k=>{const m=MONEY[k];return `${m.plural} count by ${m.v>=100?'dollars':m.v}`}).join(', ')}.`;
+}
+
+/* ---------- rounds ---------- */
+function newRound(){$('fb').innerHTML='';({learn:renderLearn,count:countRound,make:makeRound,shop:shopRound})[mode]()}
+
+function renderLearn(){
+  const ks=['p','n','d','q','b1','b5'];
+  $('panel').innerHTML=`<p class="q">Meet the money. Coins here are shown at their real size compared to each other.</p>
+   <div class="learn">${ks.map(k=>{const m=MONEY[k];return `<div class="lc">${art(k,.9)}<h2>${m.name[0].toUpperCase()+m.name.slice(1)}</h2><div class="v">${m.v<100?m.v+'¢':'$'+m.v/100}</div><p>${m.fact}</p></div>`}).join('')}</div>
+   <div class="tip"><b>The tricky part:</b> a coin's size doesn't tell you its value. The dime is the smallest coin, but it's worth more than the nickel and the penny.</div>
+   <div class="tip"><b>Counting trick:</b> put the coins in order from biggest value to smallest. Then count on: quarters by 25, dimes by 10, nickels by 5, pennies by 1.</div>
+   <div class="row"><button class="btn" id="go">Let's count!</button></div>`;
+  $('go').addEventListener('click',()=>{mode='count';store.set('mode',mode);renderNav();newRound()});
+}
+
+function randomCoins(){
+  const L=lv(); let list;
+  do{
+    const n=ri(level===1?3:4,level===1?7:level===2?8:9); list=[];
+    for(let i=0;i<n;i++){let k=rand(L.kinds);if(k==='b1'&&list.filter(x=>x==='b1').length>=3)k='q';list.push(k)}
+  }while(total(list)>L.max||(level===3&&!list.includes('b1'))||(level===2&&!list.includes('q'))||new Set(list).size<2);
+  return shuffle(list);
+}
+/* wrong answers built from real mix-ups: counting coins instead of value, nickel/dime swapped, missing a coin */
+function distractors(list){
+  const t=total(list), out=new Set([t]), opts=[];
+  const swap=list.reduce((s,k)=>s+(k==='n'?10:k==='d'?5:MONEY[k].v),0);
+  if(swap!==t)opts.push(swap);
+  opts.push(t-rand([...new Set(list)].map(k=>MONEY[k].v)));
+  if(level<3)opts.push(list.length);
+  opts.push(t+5,t-5,t+10,t-10,t+1,t-1,t+25);
+  for(const o of opts){if(out.size>=4)break;if(o>0&&o!==t)out.add(o)}
+  return shuffle([...out]);
+}
+function countRound(){
+  const list=randomCoins();
+  round={kind:'count',list,tries:0,done:false};
+  $('panel').innerHTML=`<p class="q">How much money is this?</p><div class="tray">${list.map(k=>`<span class="c" style="transform:rotate(${ri(-25,25)}deg)">${art(k)}</span>`).join('')}</div>
+    <div class="choices">${distractors(list).map(v=>`<button class="choice" data-v="${v}">${fmt(v)}</button>`).join('')}</div>`;
+  document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>countPick(b)));
+}
+function countPick(b){
+  const r=round;if(r.done)return;
+  const v=+b.dataset.v,t=total(r.list);
+  if(v===t){r.done=true;b.classList.add('right');win(r.tries===0?1:0,`<b>${rand(['Yes!','You got it!','Money master!','Correct!'])}</b> It's ${fmt(t)} (${words(t)}). Here's how to count it:${countSteps(r.list)}`)}
+  else{r.tries++;streak=0;b.classList.add('wrong');b.disabled=true;sfx.oops();
+    const swap=r.list.reduce((s,k)=>s+(k==='n'?10:k==='d'?5:MONEY[k].v),0);
+    let why=v===r.list.length&&level<3?`That's how many coins there are, not how much money. Each coin has its own value.`
+      :v===swap?`Careful, the nickel and dime got mixed up! The <b>dime</b> is the small one, worth 10¢. The <b>nickel</b> is bigger, worth 5¢.`
+      :`So close! ${tipFor(r.list)}`;
+    $('fb').innerHTML=`<b>Not quite.</b> ${why}${r.tries>=2?`<div style="margin-top:6px">Let's count together:</div>${countSteps(r.list)}`:''}`}
+}
+
+function makeRound(){
+  const L=lv();
+  const t=level===1?ri(6,50):level===2?ri(20,99):ri(105,450);
+  round={kind:'make',t,purse:[],tries:0,done:false};
+  const showTotal=store.get('showTotal',true);
+  $('panel').innerHTML=`<p class="q" style="margin-bottom:0">Make this amount:</p><div class="target">${fmt(t)}</div>
+    <div class="bank" id="bank">${L.kinds.slice().reverse().map(k=>`<button data-k="${k}" class="${MONEY[k].bill?'bill':''}" aria-label="Add a ${MONEY[k].name}">${art(k,.85)}<small>${MONEY[k].name}</small></button>`).join('')}</div>
+    <div class="purse" id="purse"></div>
+    <div class="total" id="tot"></div>
+    <div class="row"><button class="btn" id="check">Check</button><button class="btn alt" id="clear">Empty it</button>
+      <label style="display:flex;gap:6px;align-items:center;font-size:16px;color:var(--soft)"><input type="checkbox" id="showTot" ${showTotal?'checked':''} style="width:20px;height:20px"> Show my total</label></div>`;
+  $('bank').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||round.done)return;round.purse.push(b.dataset.k);sfx.clink();drawPurse()});
+  $('purse').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||round.done)return;round.purse.splice(+b.dataset.i,1);sfx.tap();drawPurse()});
+  $('check').addEventListener('click',makeCheck);
+  $('clear').addEventListener('click',()=>{round.purse=[];drawPurse()});
+  $('showTot').addEventListener('change',e=>{store.set('showTotal',e.target.checked);drawPurse()});
+  drawPurse();
+}
+function drawPurse(){
+  const r=round;r.purse.sort((a,b)=>MONEY[b].v-MONEY[a].v);
+  $('purse').innerHTML=r.purse.map((k,i)=>`<button class="c" data-i="${i}" aria-label="Take out a ${MONEY[k].name}">${art(k,.8)}</button>`).join('');
+  $('tot').textContent=$('showTot').checked?`You have: ${fmt(total(r.purse))}`:'';
+  $('fb').innerHTML='';
+}
+function makeCheck(){
+  const r=round;if(r.done)return;const have=total(r.purse);
+  if(have===r.t){
+    r.done=true;const best=fewest(r.t,lv().kinds);const fewestBonus=r.purse.length===best.length;
+    win((r.tries===0?1:0)+(fewestBonus&&r.tries===0?1:0),`<b>${rand(['Perfect!','You made it!','Exactly right!'])}</b> ${fmt(r.t)}.${fewestBonus?' And you used the fewest coins possible, bonus star!':` Can you do it with fewer coins next time? The fewest is ${best.length}:`}${fewestBonus?'':countSteps(best)}`);
+  }else{
+    r.tries++;streak=0;sfx.oops();$('purse').classList.remove('shake');void $('purse').offsetWidth;$('purse').classList.add('shake');
+    $('fb').innerHTML=have<r.t?`<b>Not enough yet.</b> You have ${fmt(have)}. You need ${fmt(r.t-have)} more.`:`<b>That's too much.</b> You have ${fmt(have)}. Take out ${fmt(have-r.t)}.`;
+    if(r.tries>=3)$('fb').innerHTML+=`<div style="margin-top:6px">Hint: start with the biggest coins that fit.</div>`;
+  }
+}
+
+const ITEMS=[['🍭','lollipop'],['✏️','pencil'],['🍪','cookie'],['🧃','juice box'],['🎈','balloon'],['🍎','apple'],['🧸','teddy bear'],['📒','notebook'],['🖍️','crayons'],['⚽','ball'],['🍦','ice cream'],['🦖','toy dinosaur'],['📚','book'],['🪀','yo-yo']];
+/* count up from the price to what was paid, like a cashier: pennies up to a 5, then dimes/nickels up to a quarter,
+   quarters up to a dollar, then dollar bills (paid is always whole dollars) */
+function countUp(price,paid){
+  let c=price;const used=[];
+  const add=k=>{used.push(k);c+=MONEY[k].v};
+  while(c%5)add('p');
+  let gap=(25-c%25)%25;
+  while(gap>=10){add('d');gap-=10}
+  if(gap>=5)add('n');
+  while(c%100)add('q');
+  while(c<paid)add('b1');
+  return used;
+}
+function shopRound(){
+  const [e,name]=rand(ITEMS);
+  const paid=level===3?500:100;
+  const price=level===1?ri(4,19)*5:level===2?ri(5,98):ri(110,480);
+  const change=paid-price;
+  round={kind:'shop',price,paid,change,tries:0,done:false,e,name};
+  const opts=new Set([change]);
+  const cands=[change+10,change-10,change+5,change-5,change+1,change-1,change+100,change-100,price].filter(v=>v>0&&v!==change&&v<paid);
+  for(const v of shuffle(cands)){if(opts.size>=4)break;opts.add(v)}
+  $('panel').innerHTML=`<p class="q">You buy the ${name}. You pay with ${fmt(paid)}. How much change do you get back?</p>
+    <div class="shop"><div class="tag"><div class="e">${e}</div><b>${fmt(price)}</b>${name}</div><div class="paid">You pay:${art(paid===500?'b5':'b1',1)}</div></div>
+    <div class="choices">${shuffle([...opts]).map(v=>`<button class="choice" data-v="${v}">${fmt(v)}</button>`).join('')}</div>`;
+  document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>shopPick(b)));
+}
+function shopPick(b){
+  const r=round;if(r.done)return;const v=+b.dataset.v;
+  const steps=countUp(r.price,r.paid);let run=r.price;
+  const how=`<div class="steps"><span class="step" style="padding-left:10px">${fmt(r.price)}</span>${steps.map(k=>{run+=MONEY[k].v;return `<span class="arrow">&rarr;</span><span class="step">${art(k,.42)}${fmt(run)}</span>`}).join('')}</div>`;
+  if(v===r.change){r.done=true;b.classList.add('right');win(r.tries===0?1:0,`<b>${rand(['Right!','Great shopping!','You got it!'])}</b> Your change is ${fmt(r.change)}. Cashiers count up from the price to what you paid:${how}`)}
+  else{r.tries++;streak=0;b.classList.add('wrong');b.disabled=true;sfx.oops();
+    $('fb').innerHTML=`<b>Not quite.</b> Try counting up from ${fmt(r.price)} to ${fmt(r.paid)}.${r.tries>=2?how:''}`}
+}
+
+function win(earned,html){
+  if(earned===0&&stars.lenient())earned=1;
+  streak=earned?streak+1:0;const bonus=earned&&streak%5===0;if(bonus)earned++;
+  stars.add(earned);sfx.yay();confetti();
+  $('fb').innerHTML=`${html}<div style="margin-top:6px">${earned?`+${earned} star${earned>1?'s':''}${bonus?` (bonus for ${streak} in a row!)`:''}`:'Get the next one on the first try for a star!'}</div><div class="row"><button class="btn" id="next">Next one</button></div>`;
+  $('next').addEventListener('click',()=>{sfx.tap();newRound()});$('next').focus({preventScroll:true});
+}
+
+/* ---------- confetti ---------- */
+const cv=$('confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#ffb400','#1fa365','#2f6fe4','#e5484d','#c4c7cc','#d08a52'];
+  for(let i=0;i<90;i++)bits.push({x:innerWidth/2,y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-Math.random()*12-4,r:Math.random()*6+5,c:cols[i%6],a:Math.random()*6,life:90});
+  if(!raf)raf=requestAnimationFrame(step)}
+function step(){cx.clearRect(0,0,cv.width,cv.height);bits=bits.filter(p=>p.life-->0);
+  for(const p of bits){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.beginPath();cx.arc(0,0,p.r/2,0,7);cx.fill();cx.restore()}
+  raf=bits.length?requestAnimationFrame(step):0;if(!raf)cx.clearRect(0,0,cv.width,cv.height)}
+
+function renderNav(){
+  $('modes').innerHTML=MODES.map(m=>`<button class="chip" data-mode="${m.id}" aria-pressed="${m.id===mode}">${m.name}</button>`).join('');
+  $('levels').innerHTML=LEVELS.map(l=>`<button class="chip" data-level="${l.id}" aria-pressed="${l.id===level}">${l.id}. ${l.name}</button>`).join('');
+}
+document.querySelector('nav').addEventListener('click',e=>{const m=e.target.closest('[data-mode]'),l=e.target.closest('[data-level]');
+  if(m){mode=m.dataset.mode;store.set('mode',mode)}else if(l){level=+l.dataset.level;store.set('level',level)}else return;sfx.tap();renderNav();newRound()});
+$('vals').addEventListener('change',e=>{store.set('vals',e.target.checked);if(round&&!round.done&&round.kind==='count'){document.querySelectorAll('.tray .c').forEach((s,i)=>s.innerHTML=art(round.list[i]))}else if(round&&round.kind==='make'){document.querySelectorAll('#bank [data-k]').forEach(b=>b.innerHTML=art(b.dataset.k,.85)+`<small>${MONEY[b.dataset.k].name}</small>`);drawPurse()}else newRound()});
+$('sound').addEventListener('change',e=>store.set('sound',e.target.checked));
+renderNav();newRound();
+}
+</script>
+</body>
+</html>

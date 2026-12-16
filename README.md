@@ -8,6 +8,7 @@ Fun practice games for school topics, made to play right on a laptop or tablet. 
 |---|---|---|
 | Tick Tock Time | Math: telling time on an analog clock (Riley) | `games/tick-tock-time/` |
 | Word Wizards | English: nouns, verbs, adjectives, pronouns, adverbs (Riley) | `games/word-wizards/` |
+| Coin Count | Math: counting money, making amounts, making change (Riley) | `games/coin-count/` |
 | Letter Trails | Tracing capital and small letters with a finger, made for phones (Ezra) | `games/letter-trails/` |
 
 The home page (`index.html`) links to every game. A "Who's playing?" menu at the top filters the games by kid: each game card has `data-kids="..."` listing who it's for (`ezra`, `riley`, `ailani`, space separated).
@@ -19,6 +20,7 @@ index.html                 home page with a card for each game
 games/<game>/index.html    one game, everything in one file
 shared/music.js            background music picker used by every game
 shared/music.json          list of your own mp3 songs (starts empty)
+shared/stars.js            shared star counter + prize shop (used by newer games)
 sounds/music/              put your own mp3 songs here
 netlify.toml               tells Netlify there is nothing to build
 ```
