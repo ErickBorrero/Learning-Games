@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffe9a8;--panel:#fffdf4;--ink:#2b2140;--soft:#6b5f80}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Fredoka,"Comic Sans MS",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.wrap{max-width:1000px;margin:auto;padding:28px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(36px,7vw,60px);line-height:1}
+.sub{margin:6px 0 0;color:var(--soft);font-size:20px}
+.stars{background:var(--panel);border-radius:999px;padding:8px 18px;font-weight:600;font-size:22px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.stars svg{width:28px;height:28px}
+.games{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:28px}
+.game{display:flex;flex-direction:column;background:var(--panel);border-radius:28px;text-decoration:none;color:inherit;box-shadow:0 6px 0 rgba(0,0,0,.14);overflow:hidden;transition:transform .15s}
+.game:hover,.game:focus-visible{transform:translateY(-4px)}
+.game:focus-visible{outline:4px solid #2f6fe4;outline-offset:3px}
+.pic{height:150px;display:grid;place-items:center}
+.pic svg{height:120px}
+.txt{padding:16px 20px 20px}
+.subj{display:inline-block;font-size:14px;font-weight:600;border-radius:999px;padding:2px 12px;color:#fff}
+.game h2{margin:8px 0 4px;font-size:30px;line-height:1.1}
+.game p{margin:0;color:var(--soft)}
+.soon{border:4px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:28px;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft);min-height:200px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Learning Games</h1><p class="sub">Pick a game and earn stars!</p></div>
+  <div class="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb400" stroke="#c77f00" stroke-width="1.2" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg><span id="stars">0</span> <span id="sw">stars</span></div>
+</header>
+<div class="games">
+  <a class="game" href="games/tick-tock-time/">
+    <div class="pic" style="background:#ffd84d"><svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="54" fill="#2b2140"/><circle r="49" fill="#fff"/><g stroke="#2b2140" stroke-width="3" stroke-linecap="round"><line y1="-40" y2="-46"/><line x1="40" x2="46"/><line y1="40" y2="46"/><line x1="-40" x2="-46"/></g><line y2="-24" stroke="#ef4b4b" stroke-width="7" stroke-linecap="round" transform="rotate(100)"/><line y2="-40" stroke="#2f6fe4" stroke-width="4.5" stroke-linecap="round"/><circle r="5" fill="#2b2140"/></svg></div>
+    <div class="txt"><span class="subj" style="background:#2f6fe4">Math</span><h2>Tick Tock Time</h2><p>Learn to tell time on a real clock.</p></div>
+  </a>
+  <a class="game" href="games/word-wizards/">
+    <div class="pic" style="background:#8ee3c8"><svg viewBox="0 0 180 120" aria-hidden="true" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" text-anchor="middle"><rect x="8" y="12" width="76" height="34" rx="12" fill="#e5484d"/><text x="46" y="37" fill="#fff">noun</text><rect x="96" y="12" width="76" height="34" rx="12" fill="#2f6fe4"/><text x="134" y="37" fill="#fff">verb</text><rect x="20" y="58" width="140" height="34" rx="12" fill="#1a9a5c"/><text x="90" y="83" fill="#fff">adjective</text><rect x="30" y="98" width="56" height="18" rx="9" fill="#9b51e0"/><rect x="96" y="98" width="56" height="18" rx="9" fill="#e07b00"/></svg></div>
+    <div class="txt"><span class="subj" style="background:#1a9a5c">English</span><h2>Word Wizards</h2><p>Nouns, verbs, adjectives, pronouns and adverbs.</p></div>
+  </a>
+  <div class="soon">More games coming soon!</div>
+</div>
+</div>
+<script>
+try{const s=JSON.parse(localStorage.getItem('ttt-stars'))||0;document.getElementById('stars').textContent=s;document.getElementById('sw').textContent=s===1?'star':'stars'}catch(e){}
+</script>
+</body>
+</html>

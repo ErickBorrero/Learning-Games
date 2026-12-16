@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Wizards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#8ee3c8;--panel:#fffdf4;--ink:#2b2140;--soft:#6b5f80;--ok:#1fa365;--head:var(--ink);--tint:color-mix(in srgb,var(--bg) 35%,var(--panel));
+  --n:#e5484d;--v:#2f6fe4;--adj:#1a9a5c;--pro:#9b51e0;--adv:#e07b00;--other:#9a93ad}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px;border-radius:14px}
+button:focus-visible{outline:3px solid var(--v);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{max-width:1100px;margin:auto;padding:18px 16px 6px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.home{color:var(--ink);font-weight:600;text-decoration:none;opacity:.8;font-size:16px}.home:hover{opacity:1;text-decoration:underline}
+h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:700;color:var(--head)}
+.stars{background:var(--panel);border-radius:999px;padding:6px 8px 6px 16px;font-weight:600;font-size:20px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.stars .go{background:var(--v);color:#fff;border-radius:999px;padding:4px 14px;font-size:17px}
+.stars svg{width:24px;height:24px}
+nav{max-width:1100px;margin:auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel);padding:6px 16px;font-weight:500;opacity:.85}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);opacity:1}
+.sep{flex-basis:100%;height:0}
+main{max-width:1100px;margin:auto;padding:8px 16px 32px}
+.card{background:var(--panel);border-radius:28px;padding:22px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 12px;color:#fff;font-weight:600;font-size:15px}
+.q{font-size:clamp(22px,3.4vw,30px);font-weight:600;line-height:1.25;margin:0 0 16px}
+.c-n{color:var(--n)}.c-v{color:var(--v)}.c-adj{color:var(--adj)}.c-pro{color:var(--pro)}.c-adv{color:var(--adv)}
+.b-n{background:var(--n)}.b-v{background:var(--v)}.b-adj{background:var(--adj)}.b-pro{background:var(--pro)}.b-adv{background:var(--adv)}
+.fb{min-height:3.2em;margin-top:16px;font-size:19px;line-height:1.4}
+.fb b{font-weight:600}
+.eg{margin-top:6px;padding:8px 14px;background:var(--tint);border-radius:14px;display:inline-block}
+.note{color:var(--soft);font-size:15px;margin:12px 0 0}
+.btn{background:var(--v);color:#fff;padding:10px 24px;font-size:22px;font-weight:600;box-shadow:0 4px 0 #1d4aa3}
+.btn.alt{background:var(--ink);color:var(--panel);box-shadow:none;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.say{background:var(--tint);width:44px;padding:0;display:inline-grid;place-items:center;vertical-align:middle}
+.say svg{width:24px;height:24px}
+.tools{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px;font-size:15px;color:var(--soft);align-items:center}
+.tools label{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+.tools input[type=checkbox]{width:20px;height:20px;accent-color:var(--v)}
+/* sort */
+.stage{display:grid;place-items:center;min-height:150px}
+.word{background:#fff;border:4px solid var(--ink);border-radius:22px;padding:14px 34px;font-size:clamp(40px,8vw,64px);font-weight:700;line-height:1.1;box-shadow:0 6px 0 rgba(0,0,0,.18);touch-action:none;user-select:none;cursor:grab;display:inline-flex;gap:14px;align-items:center;color:#2b2140}
+.word.dragging{cursor:grabbing;position:fixed;z-index:7;pointer-events:none;transform:rotate(-4deg) scale(1.05)}
+.word.gone{animation:gone .45s forwards}
+@keyframes gone{to{transform:translateY(60px) scale(.3);opacity:0}}
+.buckets{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:20px}
+.bucket{color:#fff;padding:14px 12px 12px;border-radius:22px 22px 30px 30px;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .12s}
+.bucket b{font-size:24px;line-height:1.1}
+.bucket small{font-size:14px;opacity:.95;line-height:1.25}
+.bucket kbd{font:inherit;font-size:12px;opacity:.75}
+.bucket:active,.bucket.over{transform:scale(1.05)}
+.bucket.wrong{opacity:.35}
+.bucket.right{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.1)}}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+/* sentences */
+.sent{font-size:clamp(26px,4.6vw,40px);line-height:1.9;font-weight:600;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.w{background:var(--tint);padding:0 12px;border-radius:12px;min-height:0;line-height:1.5;border-bottom:5px solid transparent;transition:background .15s}
+.w:not(.done):not(.skip):hover{background:color-mix(in srgb,var(--ink) 10%,var(--tint))}
+.w.done{color:#fff}
+.w.n.done{background:var(--n)}.w.v.done{background:var(--v)}.w.adj.done{background:var(--adj)}.w.pro.done{background:var(--pro)}.w.adv.done{background:var(--adv)}
+.w.skip{background:transparent;color:var(--soft);font-weight:500}
+.p{color:var(--soft)}
+.crayons{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 4px}
+.crayon{color:#fff;padding:6px 18px 6px 14px;font-weight:600;font-size:19px;border-radius:12px 26px 26px 12px;box-shadow:0 4px 0 rgba(0,0,0,.2);opacity:.6}
+.crayon[aria-pressed=true]{opacity:1;transform:translateY(-4px);box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.progress{font-size:16px;color:var(--soft);margin-top:4px}
+/* learn */
+.learn{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.lcard{border-radius:22px;padding:18px;background:var(--tint);border-top:10px solid}
+.lcard h2{margin:0 0 4px;font-size:30px;line-height:1.1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lcard p{margin:6px 0}
+.lcard .trick{background:#fff;border-radius:14px;padding:8px 12px;font-size:16px}
+.lcard ul{margin:8px 0 0;padding-left:20px;font-size:17px}
+.lcard .lock{font-size:14px;color:var(--soft)}
+/* shop */
+.overlay{position:fixed;inset:0;background:rgba(20,15,40,.55);display:grid;place-items:center;padding:12px;z-index:9}
+.overlay[hidden]{display:none}
+.sheet{background:var(--panel);border-radius:28px;width:min(100%,780px);max-height:94vh;overflow:auto;padding:20px}
+.shophead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.shophead h2{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.05;flex:1}
+.bal{font-size:22px;font-weight:600;display:flex;gap:6px;align-items:center}
+.bal svg,.cost svg{width:22px;height:22px}
+.x{background:var(--tint);width:44px;font-size:26px;line-height:1}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.item{background:var(--tint);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.item .art{width:80px;height:80px;display:grid;place-items:center;border-radius:20px}
+.item .art svg{width:56px;height:56px}
+.item h3{margin:0;font-size:19px;line-height:1.2}
+.cost{display:flex;gap:4px;align-items:center;font-weight:600}
+.buy{background:var(--v);color:#fff;padding:6px 16px;font-weight:600;width:100%}
+.buy[disabled]{background:transparent;color:var(--soft);cursor:default;font-weight:500;font-size:15px}
+.buy.own{background:var(--ink);color:var(--panel)}
+.ticket{border:4px dashed var(--ink);border-radius:22px;padding:24px;text-align:center;background:var(--tint)}
+.ticket .big{font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1.1;margin:8px 0}
+.grown input[type=text],.grown input[type=number]{font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:2px solid var(--soft);background:var(--panel);color:var(--ink);min-height:44px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:8px;align-items:center;margin-bottom:8px}
+.del{background:var(--tint);font-size:22px}
+.grown h3{margin:20px 0 8px;font-size:20px}
+.hist{list-style:none;padding:0;margin:0;font-size:16px}
+.hist li{padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--soft) 30%,transparent)}
+.stat{display:grid;grid-template-columns:110px minmax(0,1fr) 80px;gap:10px;align-items:center;margin:6px 0;font-size:16px}
+.bar{height:14px;border-radius:7px;background:color-mix(in srgb,var(--soft) 20%,transparent);overflow:hidden}
+.bar i{display:block;height:100%}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:10}
+</style>
+</head>
+<body>
+<header>
+  <div><a class="home" href="../../">&larr; All games</a><h1>Word Wizards</h1></div>
+  <button class="stars" id="shopBtn" aria-live="polite"><span id="starIcon"></span><span id="starCount">0</span> <span class="sw">stars</span> <span class="go">Prize shop</span></button>
+</header>
+<nav aria-label="Game settings">
+  <div id="modes" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  <div class="sep"></div>
+  <div id="levels" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+</nav>
+<main>
+  <section class="card">
+    <div class="legend" id="legend"></div>
+    <div id="panel" aria-live="polite"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="tools">
+      <span id="musicCtl"></span>
+      <label><input type="checkbox" id="sound" checked> Sound effects</label>
+      <label><input type="checkbox" id="voice" checked> Read words out loud</label>
+    </div>
+  </section>
+</main>
+<div class="overlay" id="shop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="shophead"><h2 id="shopTitle">Prize shop</h2><div class="bal"><span id="balStar"></span><span id="bal">0</span> <span class="sw">stars</span></div><button class="x" id="closeShop" aria-label="Close">&times;</button></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="shopBody"></div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script src="../../shared/music.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+/* Stars, prizes and the prize list are shared with Tick Tock Time (same keys), so she has one star bank. */
+const shared={get(k,d){try{const v=localStorage.getItem('ttt-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ttt-'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('ww-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ww-'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- the five kinds of words ---------- */
+const PARTS={
+  n:  {name:'Noun',plural:'nouns',def:'names a person, place, thing or animal',short:'person, place, thing',trick:'Can you put "a" or "the" in front of it? (a dog, the park)',eg:['The <b>dog</b> ran to the <b>park</b>.','My <b>teacher</b> has a <b>pencil</b>.','<b>Maya</b> lives in <b>Florida</b>.']},
+  v:  {name:'Verb',plural:'verbs',def:'is an action word: something you can do. Being words like is, was and were are verbs too.',short:'action word',trick:'Can you do it? Try "I can ___." (I can jump)',eg:['Frogs <b>jump</b> high.','We <b>laughed</b> at the joke.','The sky <b>is</b> blue.']},
+  adj:{name:'Adjective',plural:'adjectives',def:'describes a noun: what kind, how many or which one',short:'describes a noun',trick:'Does it fit "the ___ dog"? (the fluffy dog)',eg:['A <b>fluffy</b> cat.','<b>Three</b> <b>tiny</b> ants.','The soup is <b>hot</b>.']},
+  pro:{name:'Pronoun',plural:'pronouns',def:'takes the place of a noun, so we don\'t have to keep saying the name',short:'takes a noun\'s place',trick:'Can it stand in for a name? (Maya ran. <b>She</b> ran.)',eg:['<b>She</b> loves horses.','Pass it to <b>me</b>.','<b>Everyone</b> clapped.']},
+  adv:{name:'Adverb',plural:'adverbs',def:'tells how, when or where something happens',short:'how, when, where',trick:'Does it answer how? when? where? Lots of them end in -ly.',eg:['The turtle walked <b>slowly</b>.','We swam <b>yesterday</b>.','Come <b>here</b>!']}
+};
+const ORDER=['n','v','adj','pro','adv'];
+const LEVELS=[
+  {id:1,name:'Nouns & verbs',parts:['n','v']},
+  {id:2,name:'+ Adjectives',parts:['n','v','adj']},
+  {id:3,name:'+ Pronouns',parts:['n','v','adj','pro']},
+  {id:4,name:'+ Adverbs (all 5)',parts:['n','v','adj','pro','adv']}];
+const MODES=[{id:'learn',name:'Learn'},{id:'sort',name:'Sort the words'},{id:'hunt',name:'Word hunt'},{id:'color',name:'Color the sentence'}];
+
+/* ---------- word lists for sorting: word | example | tricky note ---------- */
+const WORDS={
+n:`dog|The dog wagged its tail.
+teacher|The teacher read us a story.
+school|We walk to school.
+apple|I ate a red apple.
+river|The river is cold.
+pencil|The pencil broke.
+castle|The king lives in a castle.
+rabbit|A rabbit hopped by.
+mountain|We climbed a mountain.
+library|I borrow books from the library.
+cookie|Can I have a cookie?
+island|The island had palm trees.
+bicycle|He rode a bicycle.
+kitchen|Dinner is in the kitchen.
+elephant|The elephant sprayed water.
+garden|Flowers grow in the garden.
+friend|A friend came over.
+window|Look out the window.
+pizza|We had pizza for dinner.
+butterfly|A butterfly landed on a flower.
+rocket|The rocket zoomed into space.
+dragon|The dragon guarded the gold.
+backpack|Put it in the backpack.
+umbrella|Bring an umbrella.
+Florida|We visited Florida.|It's a proper noun: the name of a real place, so it starts with a capital letter.
+Tuesday|Art class is on Tuesday.|It's a proper noun: the name of a day, so it starts with a capital letter.`,
+v:`jump|Frogs jump high.
+swim|Fish swim in the sea.
+laugh|Jokes make us laugh.
+climb|Monkeys climb trees.
+write|We write stories.
+sing|Birds sing in the morning.
+throw|Throw the ball to me.
+sleep|Cats sleep all day.
+build|Let's build a fort.
+dance|We dance at parties.
+shout|Please don't shout inside.
+whisper|Whisper a secret.
+carry|Ants carry crumbs.
+paint|I paint pictures.
+bake|We bake cookies.
+think|I think about recess.
+kick|Kick the soccer ball.
+explore|Let's explore the cave.
+giggle|Babies giggle a lot.
+sneeze|Pepper makes me sneeze.
+chase|Dogs chase squirrels.
+listen|Listen to the story.
+invent|Scientists invent new things.
+is|The sky is blue.|It's a being verb. It doesn't show an action, it tells what something is.
+was|The movie was funny.|It's a being verb. It doesn't show an action, it tells what something was.`,
+adj:`happy|a happy puppy
+tiny|a tiny ant
+purple|a purple crayon
+enormous|an enormous whale
+fluffy|a fluffy cloud
+brave|the brave knight
+cold|a cold drink
+noisy|a noisy classroom
+sticky|sticky fingers
+gentle|a gentle giant
+shiny|a shiny coin
+hungry|a hungry bear
+sleepy|a sleepy kitten
+delicious|a delicious taco
+grumpy|a grumpy troll
+smooth|a smooth stone
+silly|a silly joke
+ancient|an ancient castle
+cozy|a cozy blanket
+juicy|a juicy peach
+curious|a curious cat
+wet|wet socks
+friendly|a friendly neighbor|Tricky! It ends in -ly like many adverbs, but it describes a noun (a friendly neighbor), so it's an adjective.
+lovely|a lovely song|Tricky! It ends in -ly, but it describes a noun (a lovely song), so it's an adjective.
+three|three little pigs|Numbers can be adjectives! They tell how many.`,
+pro:`I|I like pizza.
+you|You are funny.
+he|He plays soccer.
+she|She loves horses.
+it|It is raining.
+we|We are a team.
+they|They won the game.
+me|Pass it to me.
+him|I waved to him.
+her|I called her.
+us|Come with us.
+them|I helped them.
+everyone|Everyone clapped.|It stands in for all the people, without saying their names.
+someone|Someone knocked on the door.|It stands in for a person when we don't know who.
+nobody|Nobody was home.
+something|Something smells good.|It stands in for a thing when we don't say what it is.
+myself|I did it myself.
+yourself|Help yourself.
+ourselves|We cleaned it up ourselves.
+themselves|They made it themselves.`,
+adv:`quickly|She ran quickly.|how
+slowly|The turtle walked slowly.|how
+loudly|The lion roared loudly.|how
+quietly|Read quietly.|how
+carefully|Carry it carefully.|how
+happily|They played happily.|how
+gently|Pet the kitten gently.|how
+bravely|He spoke bravely.|how
+neatly|Write neatly.|how
+suddenly|The lights went out suddenly.|how
+softly|The owl hooted softly.|how
+yesterday|We swam yesterday.|when
+tomorrow|We leave tomorrow.|when
+soon|We will eat soon.|when
+always|She always smiles.|when
+never|He never gives up.|when
+often|We often go to the park.|when
+later|I'll do it later.|when
+now|Clean up now.|when
+sometimes|Sometimes it snows.|when
+here|Come here.|where
+there|Put it there.|where
+everywhere|Leaves fell everywhere.|where
+upstairs|He went upstairs.|where
+very|It is very hot.|how much`};
+const ADVQ={how:'how',when:'when',where:'where','how much':'how much'};
+const LEX={};const POOL={};
+for(const p of ORDER){POOL[p]=WORDS[p].trim().split('\n').map(line=>{const [w,ex,note]=line.split('|');const o={w,p,ex,note:note||''};LEX[w.toLowerCase()+'|'+p]=o;return o})}
+/* extra adverbs that only show up in sentences */
+Object.assign(ADVQ,{nervously:'how',secretly:'how',clumsily:'how',proudly:'how',well:'how',far:'where',outside:'where',away:'where',today:'when',really:'how much'});
+
+/* ---------- sentences: word_tag. Untagged words (the, a, and, in, to...) are helper words we skip ---------- */
+const SENTENCES=`The happy_adj dog_n barked_v loudly_adv.
+She_pro painted_v a beautiful_adj rainbow_n.
+We_pro played_v outside_adv yesterday_adv.
+The tiny_adj mouse_n squeaked_v nervously_adv.
+They_pro built_v an enormous_adj sandcastle_n at the beach_n.
+Grandma_n baked_v delicious_adj cookies_n today_adv.
+He_pro quickly_adv grabbed_v the red_adj ball_n.
+The brave_adj firefighter_n rescued_v a scared_adj kitten_n.
+I_pro always_adv read_v before bed_n.
+The noisy_adj parrot_n copied_v everything_pro.
+Maya_n and Leo_n giggled_v happily_adv.
+It_pro rained_v all night_n.
+The old_adj owl_n hooted_v softly_adv in the dark_adj forest_n.
+You_pro sing_v very_adv well_adv!
+Three_adj ducks_n swam_v across the pond_n.
+We_pro visited_v the huge_adj museum_n on Saturday_n.
+The sleepy_adj baby_n yawned_v.
+Dad_n carefully_adv carried_v the heavy_adj box_n upstairs_adv.
+Everyone_pro cheered_v loudly_adv for them_pro.
+The shiny_adj rocket_n zoomed_v into space_n.
+The curious_adj monkey_n grabbed_v a banana_n.
+Snow_n fell_v gently_adv on the quiet_adj town_n.
+She_pro is_v a talented_adj artist_n.
+The cupcakes_n were_v sweet_adj and colorful_adj.
+Ben_n kicked_v the ball_n far_adv.
+The grumpy_adj troll_n stomped_v away_adv.
+I_pro found_v a smooth_adj stone_n by the river_n.
+They_pro whispered_v secretly_adv to us_pro.
+The fluffy_adj clouds_n floated_v slowly_adv.
+He_pro never_adv eats_v broccoli_n.
+The hungry_adj bear_n sniffed_v the air_n.
+Lily_n wrote_v a funny_adj story_n about a dragon_n.
+We_pro cleaned_v the messy_adj room_n ourselves_pro.
+The wind_n howled_v outside_adv.
+We_pro went_v for a run_n.
+I_pro run_v to the bus_n.
+The kids_n watched_v a play_n.
+The kids_n play_v outside_adv.
+Wait_v here_adv for me_pro.
+The friendly_adj dog_n licked_v me_pro.
+Someone_pro left_v a wet_adj towel_n on the floor_n.
+Penguins_n waddle_v clumsily_adv on the ice_n.
+The library_n is_v open_adj now_adv.
+A gentle_adj breeze_n shook_v the leaves_n.
+They_pro sometimes_adv eat_v pizza_n for breakfast_n.
+The ancient_adj castle_n stood_v proudly_adv on the hill_n.
+Turtles_n move_v slowly_adv.
+Nobody_pro saw_v the sneaky_adj cat_n.
+The purple_adj kite_n flew_v really_adv high_adv.`.split('\n').map(line=>line.split(' ').map(tok=>{
+  const m=tok.match(/^([A-Za-z']+)(?:_(n|v|adj|pro|adv))?([.,!?]*)$/);
+  return {w:m[1],p:m[2]||null,punct:m[3]||''};
+}));
+const PROPER=new Set(['maya','leo','ben','lily','grandma','dad','saturday','florida','tuesday']);
+const BEING=new Set(['is','was','were','are','am']);
+const SNOTE={
+  'run|n':'Tricky! "run" is usually a verb (I run), but here it\'s "a run", a thing you go for. Some words can change jobs!',
+  'run|v':'Here "run" is what I do, so it\'s a verb. (In "We went for a run" it would be a noun!)',
+  'play|n':'Tricky! "play" is usually a verb, but here it\'s "a play", a show you watch. Some words can change jobs!',
+  'play|v':'Here "play" is what the kids do, so it\'s a verb. (In "We watched a play" it would be a noun!)',
+  'high|adv':'Here "high" tells where the kite flew, so it\'s an adverb.',
+  'open|adj':'It describes the library: what is the library like? Open!',
+  'well|adv':'"well" tells how you sing.'
+};
+
+/* ---------- settings & state ---------- */
+let mode=store.get('mode','learn'), level=store.get('level',1);
+let stars=shared.get('stars',0), totalEarned=shared.get('total',stars);
+let stats=store.get('stats',{});
+let streak=0, round=null, recent=[];
+$('sound').checked=store.get('sound',true); $('voice').checked=store.get('voice',true);
+const active=()=>(LEVELS.find(l=>l.id===level)||LEVELS[0]).parts;
+function record(p,ok){if(!p)return;const s=stats[p]||[0,0];s[1]++;if(ok)s[0]++;stats[p]=s;store.set('stats',stats)}
+
+/* ---------- sounds ---------- */
+const music=LGMusic.init({game:'word-wizards',container:$('musicCtl'),song:'musicbox'});
+let ac=null,sfxBus;
+function audio(){
+  if(ac)return ac;
+  try{ac=new (window.AudioContext||window.webkitAudioContext)();sfxBus=ac.createGain();sfxBus.gain.value=.9;sfxBus.connect(ac.destination)}catch(e){ac=null}
+  return ac;
+}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+const MARIMBA=[[1,1,1],[4,.35,.25],[10,.08,.08]], BELL=[[1,1,1],[2.76,.5,.6],[5.4,.25,.35],[8.9,.12,.2]];
+function tone(f,t,dur,vol,parts){
+  for(const [mul,amp,dec] of parts){
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*mul;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*amp,t+.008);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur*dec);
+    o.connect(g).connect(sfxBus);o.start(t);o.stop(t+dur*dec+.05);
+  }
+}
+function fx(fn){if(!$('sound').checked||!audio())return;ac.resume&&ac.resume();fn(ac.currentTime)}
+const sfx={
+  tap:()=>fx(t=>tone(hz(84),t,.15,.14,MARIMBA)),
+  pick:()=>fx(t=>tone(hz(79),t,.2,.18,MARIMBA)),
+  yay:big=>fx(t=>{music.duck();
+    [72,76,79,84].forEach((n,i)=>tone(hz(n),t+i*.09,.6,.32,MARIMBA));
+    tone(hz(96),t+.4,1.4,.12,BELL);tone(hz(91),t+.48,1.4,.1,BELL);
+    if(big)[79,84,88,91].forEach((n,i)=>tone(hz(n),t+.7+i*.08,.8,.26,MARIMBA))}),
+  good:()=>fx(t=>{tone(hz(76),t,.4,.25,MARIMBA);tone(hz(83),t+.08,.5,.22,MARIMBA)}),
+  oops:()=>fx(t=>{music.duck();tone(hz(67),t,.4,.22,MARIMBA);tone(hz(64),t+.16,.6,.22,MARIMBA)})
+};
+function say(text){
+  if(!$('voice').checked||!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.9;
+    const v=speechSynthesis.getVoices().find(v=>/en-US/i.test(v.lang)&&/female|samantha|zira|aria|jenny|google us/i.test(v.name))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));
+    if(v)u.voice=v;music.duck();speechSynthesis.speak(u)}catch(e){}
+}
+const SPEAKER='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const sayBtn=(text,label)=>`<button class="say" data-say="${esc(text)}" aria-label="${esc(label||'Read it out loud')}" title="Read it out loud">${SPEAKER}</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){e.stopPropagation();say(b.dataset.say)}},true);
+
+/* ---------- explanations ---------- */
+const P=p=>`<b class="c-${p}">${PARTS[p].name.toLowerCase()}</b>`;
+const art=p=>(p==='adj'||p==='adv')?'an':'a';
+function hl(text,w,p){const re=new RegExp('\\b('+w.replace(/[^A-Za-z']/g,'')+')\\b','i');return esc(text).replace(re,`<b class="c-${p}">$1</b>`)}
+/* ctx = {tokens, i} when the word is inside a sentence */
+function explain(w,p,ctx){
+  const lw=w.toLowerCase(), info=LEX[lw+'|'+p], sn=SNOTE[lw+'|'+p];
+  let s='';
+  if(p==='n'){
+    if(PROPER.has(lw))s=`"${esc(w)}" is a ${P('n')}, a <b>proper noun</b>: the name of a special person, place or day, so it starts with a capital letter.`;
+    else s=`"${esc(w)}" is a ${P('n')}: it names a person, place, thing or animal. You can say "the ${esc(lw)}".`;
+  }else if(p==='v'){
+    if(BEING.has(lw))s=`"${esc(w)}" is a ${P('v')}, a <b>being verb</b>. It doesn't show an action. It tells what something is or was.`;
+    else if(ctx)s=`"${esc(w)}" is a ${P('v')}: it's the action, what someone or something does.`;
+    else s=`"${esc(w)}" is a ${P('v')}: it's an action, something you can do. Try "I can ${esc(lw)}."`;
+  }else if(p==='adj'){
+    let after=null,before=null;
+    if(ctx){const t=ctx.tokens;for(let k=ctx.i+1;k<=ctx.i+2&&k<t.length;k++)if(t[k].p==='n'){after=t[k].w.toLowerCase();break}
+      if(!after)for(let k=ctx.i-1;k>=0;k--)if(t[k].p==='n'){before=t[k].w.toLowerCase();break}}
+    s=`"${esc(w)}" is an ${P('adj')}: it describes a noun.`;
+    if(after)s+=` It tells ${lw==='three'?'how many':'what kind of'} ${esc(after)}.`;
+    else if(before)s+=` It tells what the ${esc(before)} ${/s$/.test(before)?'are':'is'} like: ${esc(lw)}!`;
+  }else if(p==='pro'){
+    s=`"${esc(w)}" is a ${P('pro')}: it takes the place of a noun, so we don't have to keep saying a name.`;
+  }else if(p==='adv'){
+    const q=(info&&info.note)||ADVQ[lw]||'how, when or where';
+    s=`"${esc(w)}" is an ${P('adv')}: it tells <b>${q}</b> something happens.${lw.endsWith('ly')?' Lots of adverbs end in -ly.':''}`;
+  }
+  if(sn)s+=` <br>${sn}`;
+  else if(info&&info.note&&p!=='adv')s+=` <br>${esc(info.note)}`;
+  if(info&&!ctx)s+=`<div><span class="eg">${hl(info.ex,w,p)}</span></div>`;
+  return s;
+}
+function legend(){
+  $('legend').innerHTML=active().map(p=>`<span class="tag b-${p}">${PARTS[p].name}</span>`).join('');
+}
+
+/* ---------- rounds ---------- */
+function newRound(){
+  $('fb').innerHTML=''; legend();
+  if(mode==='learn')return renderLearn();
+  if(mode==='sort')return sortRound();
+  if(mode==='hunt')return huntRound();
+  return colorRound();
+}
+
+function renderLearn(){
+  $('panel').innerHTML=`<p class="q">Meet the five kinds of words. Tap the speaker to hear about each one.</p><div class="learn">${ORDER.map(p=>{const P2=PARTS[p],on=active().includes(p);
+    return `<div class="lcard" style="border-color:var(--${p})"><h2 class="c-${p}">${P2.name} ${sayBtn(`${art(p)==='an'?'An':'A'} ${P2.name.toLowerCase()} ${P2.def.replace(/<[^>]+>/g,'').replace(/\.$/,'')}. ${P2.trick.replace(/<[^>]+>/g,'')}`,'Hear about '+P2.plural)}</h2>
+      <p>${art(p)==='an'?'An':'A'} ${P2.name.toLowerCase()} ${P2.def.replace(/\.$/,'')}.</p><p class="trick"><b>Trick:</b> ${P2.trick}</p>
+      <ul>${P2.eg.map(e=>`<li>${e.replace(/<b>/g,`<b class="c-${p}">`)}</li>`).join('')}</ul>
+      ${on?'':`<p class="lock">Turn on level ${LEVELS.findIndex(l=>l.parts.includes(p))+1} to practice ${P2.plural}.</p>`}</div>`}).join('')}</div>
+    <div class="row"><button class="btn" id="goSort">Let's practice!</button></div>`;
+  $('goSort').addEventListener('click',()=>{mode='sort';store.set('mode',mode);renderNav();newRound()});
+}
+
+/* Sort: one word, pick (or drag it into) the right bucket */
+function sortRound(){
+  const parts=active(), p=rand(parts);
+  let o; do{o=rand(POOL[p])}while(recent.includes(o.w)&&recent.length<POOL[p].length);
+  recent.push(o.w); if(recent.length>15)recent.shift();
+  round={kind:'sort',o,tries:0,done:false};
+  $('panel').innerHTML=`<p class="q">What kind of word is this?</p>
+    <div class="stage"><div class="word" id="word"><span>${esc(o.w)}</span>${sayBtn(o.w)}</div></div>
+    <div class="buckets">${parts.map((q,i)=>`<button class="bucket b-${q}" data-part="${q}"><b>${PARTS[q].name}</b><small>${PARTS[q].short}</small><kbd>key ${i+1}</kbd></button>`).join('')}</div>
+    <p class="note">Tap a bucket, or drag the word into it.</p>`;
+  document.querySelectorAll('.bucket').forEach(b=>b.addEventListener('click',()=>sortPick(b)));
+  dragSetup($('word'));
+  say(o.w);
+}
+function sortPick(b){
+  if(!round||round.kind!=='sort'||round.done||b.disabled)return;
+  const {o}=round, q=b.dataset.part;
+  if(q===o.p){
+    round.done=true; if(round.tries===0)record(o.p,true);
+    b.classList.add('right'); $('word').classList.add('gone');
+    win(round.tries===0?1:0,`<b>${rand(['Yes!','You got it!','Word wizard!','Correct!','Nice sorting!'])}</b> ${explain(o.w,o.p)}`);
+  }else{
+    if(round.tries===0)record(o.p,false);
+    round.tries++; streak=0; b.classList.add('wrong'); b.disabled=true; sfx.oops();
+    const w=$('word'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+    $('fb').innerHTML=`<b>Not ${art(q)} ${PARTS[q].name.toLowerCase()}.</b> ${round.tries>=2?explain(o.w,o.p):hint(o.p,q)}`;
+  }
+}
+/* first wrong answer gets a nudge, not the answer */
+function hint(p,q){
+  const H={n:'Can you put "the" in front of it?',v:'Is it something you can do?',adj:'Could it describe a noun, like "the ___ dog"?',pro:'Could it stand in for someone\'s name?',adv:'Does it tell how, when or where?'};
+  return `Try the trick: ${H[p]} Try another bucket!`;
+}
+function dragSetup(el){
+  let start=null,moved=false,ghost=null;
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('.say')||round.done)return;start={x:e.clientX,y:e.clientY};moved=false;el.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',e=>{
+    if(!start)return;
+    if(!moved&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<8)return;
+    if(!moved){moved=true;const r=el.getBoundingClientRect();ghost=el.cloneNode(true);ghost.classList.add('dragging');ghost.style.width=r.width+'px';document.body.appendChild(ghost);el.style.visibility='hidden';ghost.dx=start.x-r.left;ghost.dy=start.y-r.top}
+    ghost.style.left=(e.clientX-ghost.dx)+'px';ghost.style.top=(e.clientY-ghost.dy)+'px';
+    document.querySelectorAll('.bucket').forEach(b=>b.classList.remove('over'));
+    const t=document.elementFromPoint(e.clientX,e.clientY);const b=t&&t.closest('.bucket');if(b)b.classList.add('over');
+  });
+  const end=e=>{
+    if(!start)return;start=null;
+    if(!moved)return;
+    const t=document.elementFromPoint(e.clientX,e.clientY);const b=t&&t.closest('.bucket');
+    ghost.remove();ghost=null;el.style.visibility='';
+    document.querySelectorAll('.bucket').forEach(x=>x.classList.remove('over'));
+    if(b)sortPick(b);
+  };
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+
+/* sentence helpers */
+function pickSentence(need){
+  const parts=active();
+  const ok=SENTENCES.filter(s=>need(s.filter(t=>parts.includes(t.p))));
+  let s; do{s=rand(ok)}while(round&&round.s===s&&ok.length>1);
+  return s;
+}
+const plain=s=>s.map(t=>t.w+t.punct).join(' ');
+function sentenceHTML(s){
+  const parts=active();
+  return `<div class="sent">${s.map((t,i)=>`<button class="w ${parts.includes(t.p)?t.p:''}" data-i="${i}">${esc(t.w)}</button>${t.punct?`<span class="p">${esc(t.punct)}</span>`:''}`).join('')}${sayBtn(plain(s),'Read the sentence')}</div>`;
+}
+
+/* Word hunt: find every word of one kind */
+function huntRound(){
+  const parts=active();
+  const s=pickSentence(a=>a.length>=2);
+  const present=parts.filter(p=>s.some(t=>t.p===p));
+  // favor kinds she gets wrong more often
+  const weights=present.map(p=>{const st=stats[p]||[0,0];return 1+(st[1]?(1-st[0]/st[1])*3:1)});
+  let r=Math.random()*weights.reduce((a,b)=>a+b,0),k=0;while(r>weights[k]){r-=weights[k];k++}
+  const target=present[k], need=s.filter(t=>t.p===target).length;
+  round={kind:'hunt',s,target,need,found:new Set(),miss:0,done:false};
+  $('panel').innerHTML=`<p class="q">Tap ${need>1?`all <b class="c-${target}">${need} ${PARTS[target].plural}</b>`:`the <b class="c-${target}">${PARTS[target].name.toLowerCase()}</b>`} in this sentence.</p>
+    ${sentenceHTML(s)}<div class="progress" id="prog"></div>`;
+  $('panel').querySelectorAll('.w').forEach(b=>b.addEventListener('click',()=>huntTap(b)));
+  updateProg();
+}
+function updateProg(){const r=round;if($('prog'))$('prog').textContent=r.need>1?`Found ${r.found.size} of ${r.need}`:''}
+function huntTap(b){
+  const r=round; if(!r||r.kind!=='hunt'||r.done)return;
+  const i=+b.dataset.i, t=r.s[i];
+  if(r.found.has(i))return;
+  if(t.p===r.target){
+    r.found.add(i); record(t.p,true); b.classList.add('done'); sfx.good(); updateProg();
+    if(r.found.size===r.need){r.done=true;
+      win(r.miss===0?1:0,`<b>${rand(['You found them all!','Great hunting!','Super sleuth!','Got them!'])}</b> ${r.need>1?`The ${PARTS[r.target].plural} are ${[...r.found].sort((a,b)=>a-b).map(k=>`<b class="c-${r.target}">${esc(r.s[k].w)}</b>`).join(' and ')}.`:explain(t.w,t.p,{tokens:r.s,i})}`)}
+    else $('fb').innerHTML=`<b>Yes!</b> Keep looking, ${r.need-r.found.size} more to find.`;
+  }else{
+    r.miss++; streak=0; sfx.oops(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    if(t.p)record(t.p,false);
+    $('fb').innerHTML=t.p?`<b>That one isn't ${art(r.target)} ${PARTS[r.target].name.toLowerCase()}.</b> ${explain(t.w,t.p,{tokens:r.s,i})}`
+      :`<b>"${esc(t.w)}" isn't ${art(r.target)} ${PARTS[r.target].name.toLowerCase()}.</b> It's a little helper word, like "the", "a", "and" or "in". Keep looking!`;
+  }
+}
+
+/* Color the sentence: pick a crayon, then color every word that is that kind */
+function colorRound(){
+  const parts=active();
+  const s=pickSentence(a=>a.length>=3&&new Set(a.map(t=>t.p)).size>=2);
+  round={kind:'color',s,crayon:parts[0],colored:new Set(),miss:0,done:false,missed:new Set()};
+  const todo=s.filter(t=>parts.includes(t.p)).length;
+  $('panel').innerHTML=`<p class="q">Color every word! Pick a crayon, then tap the words that match it.</p>
+    <div class="crayons" id="crayons">${parts.map((p,i)=>`<button class="crayon b-${p}" data-c="${p}" aria-pressed="${i===0}">${PARTS[p].name} <span style="opacity:.7;font-size:14px">${i+1}</span></button>`).join('')}</div>
+    ${sentenceHTML(s)}<div class="progress" id="prog">0 of ${todo} colored. Gray helper words (the, a, and...) stay as they are.</div>`;
+  $('crayons').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c)setCrayon(c.dataset.c)});
+  $('panel').querySelectorAll('.w').forEach(b=>{const t=s[+b.dataset.i];if(!parts.includes(t.p))b.classList.add('skip');b.addEventListener('click',()=>colorTap(b))});
+}
+function setCrayon(p){
+  if(!round||round.kind!=='color')return; round.crayon=p; sfx.pick();
+  document.querySelectorAll('.crayon').forEach(c=>c.setAttribute('aria-pressed',c.dataset.c===p));
+}
+function colorTap(b){
+  const r=round; if(!r||r.kind!=='color'||r.done)return;
+  const parts=active(), i=+b.dataset.i, t=r.s[i];
+  if(r.colored.has(i))return;
+  if(!parts.includes(t.p)){$('fb').innerHTML=t.p?`"${esc(t.w)}" is ${art(t.p)} ${PARTS[t.p].name.toLowerCase()}, but we're not coloring those yet. Leave it gray.`:`"${esc(t.w)}" is a helper word. We leave those gray.`;sfx.tap();return}
+  if(t.p===r.crayon){
+    r.colored.add(i); if(!r.missed.has(i))record(t.p,true); b.classList.add('done'); sfx.good();
+    const todo=r.s.filter(x=>parts.includes(x.p)).length;
+    $('prog').textContent=`${r.colored.size} of ${todo} colored.`;
+    $('fb').innerHTML='';
+    if(r.colored.size===todo){r.done=true;
+      const earned=r.miss===0?2:(r.miss===1||shared.get('lenient',false))?1:0;
+      win(earned,`<b>${r.miss===0?rand(['Perfect coloring!','A perfect sentence!','Wizard level!']):'All colored!'}</b> ${r.miss===0?'No mistakes, 2 stars!':r.miss===1?'Just one oops.':''}`,true)}
+  }else{
+    r.miss++; streak=0; if(!r.missed.has(i)){r.missed.add(i);record(t.p,false)} sfx.oops();
+    b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    $('fb').innerHTML=`<b>Not ${art(r.crayon)} ${PARTS[r.crayon].name.toLowerCase()}!</b> ${explain(t.w,t.p,{tokens:r.s,i})} Pick the <b class="c-${t.p}">${PARTS[t.p].name}</b> crayon for it.`;
+  }
+}
+
+/* ---------- winning ---------- */
+function win(earned,html,isColor){
+  if(earned===0&&shared.get('lenient',false)&&!isColor)earned=1;
+  if(earned)streak++; else streak=0;
+  let bonus=earned&&streak>0&&streak%5===0; if(bonus)earned++;
+  addStars(earned); sfx.yay(streak>=3); confetti();
+  const line=earned?` +${earned} star${earned>1?'s':''}${bonus?` (bonus star for ${streak} in a row!)`:''}`:' Get the next one with no oops to earn a star!';
+  $('fb').innerHTML=`${html}<div style="margin-top:6px">${line}${streak>=3&&!bonus?` &middot; ${streak} in a row!`:''}</div><div class="row"><button class="btn" id="next">Next one</button></div>`;
+  $('next').addEventListener('click',()=>{sfx.tap();newRound()}); $('next').focus({preventScroll:true});
+}
+document.addEventListener('keydown',e=>{
+  if(!$('shop').hidden||e.target.matches('input,select,textarea'))return;
+  const n=+e.key;
+  if(n>=1&&n<=5&&round&&!round.done){
+    if(mode==='sort'){const b=document.querySelectorAll('.bucket')[n-1];if(b)sortPick(b)}
+    if(mode==='color'){const p=active()[n-1];if(p)setCrayon(p)}
+  }
+});
+
+/* ---------- confetti ---------- */
+const cv=$('confetti'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#e5484d','#2f6fe4','#1a9a5c','#9b51e0','#e07b00','#ffb400'];
+  for(let i=0;i<90;i++)bits.push({x:innerWidth/2,y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-Math.random()*12-4,r:Math.random()*6+4,c:cols[i%6],a:Math.random()*6,life:90});
+  if(!raf)raf=requestAnimationFrame(step);
+}
+function step(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  bits=bits.filter(p=>p.life-->0);
+  for(const p of bits){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()}
+  raf=bits.length?requestAnimationFrame(step):0;
+  if(!raf)cx.clearRect(0,0,cv.width,cv.height);
+}
+
+/* ---------- stars & prize shop (prizes are shared with Tick Tock Time) ---------- */
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb400" stroke="#c77f00" stroke-width="1.2" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>';
+$('starIcon').innerHTML=STAR; $('starIcon').style.cssText='display:inline-flex';
+let prizes=shared.get('prizes',[{id:'p1',name:'Pick a bedtime story',cost:10},{id:'p2',name:'Choose a game to play together',cost:15},{id:'p3',name:'Pick a special treat',cost:25}]);
+let history=shared.get('history',[]);
+let owned=store.get('owned',['mint']), themeId=store.get('theme','mint');
+const THEMES=[
+  {id:'mint',name:'Mint',cost:0,bg:'#8ee3c8'},
+  {id:'sky',name:'Sky',cost:5,bg:'#8cc8ff'},
+  {id:'bubblegum',name:'Bubblegum',cost:8,bg:'#ffadd2'},
+  {id:'lemon',name:'Lemon',cost:10,bg:'#ffe066'},
+  {id:'lavender',name:'Lavender',cost:12,bg:'#c9b6ff'},
+  {id:'night',name:'Wizard night',cost:15,bg:'#2a2457',head:'#ffffff'}];
+function applyTheme(){
+  const t=THEMES.find(x=>x.id===themeId)||THEMES[0], r=document.documentElement.style;
+  r.setProperty('--bg',t.bg); t.head?r.setProperty('--head',t.head):r.removeProperty('--head');
+  document.querySelector('.home').style.color=t.head||'';
+}
+function reloadShared(){stars=shared.get('stars',stars);totalEarned=shared.get('total',totalEarned);prizes=shared.get('prizes',prizes);history=shared.get('history',history);updateStars()}
+addEventListener('focus',reloadShared);
+function updateStars(){
+  $('starCount').textContent=stars; $('bal').textContent=stars; document.querySelectorAll('.sw').forEach(e=>e.textContent=stars===1?'star':'stars');
+  shared.set('stars',stars); shared.set('total',totalEarned);
+}
+function addStars(n){
+  if(!n)return; stars=shared.get('stars',stars)+n; totalEarned=shared.get('total',totalEarned)+n;
+  for(let i=0;i<n;i++)setTimeout(flyStar,i*250);
+  setTimeout(()=>{updateStars();const p=$('shopBtn');p.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:400})},750);
+}
+function flyStar(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const a=$('panel').getBoundingClientRect(), z=$('starCount').getBoundingClientRect();
+  const s=document.createElement('div'); s.innerHTML=STAR;
+  s.style.cssText='position:fixed;left:0;top:0;width:44px;height:44px;z-index:8;pointer-events:none';
+  document.body.appendChild(s);
+  const x0=a.left+a.width/2-22,y0=a.top+Math.min(a.height,300)/2,x1=z.left-14,y1=z.top-10;
+  s.animate([{transform:`translate(${x0}px,${y0}px) scale(.4)`},{transform:`translate(${x0}px,${y0-60}px) scale(1.8)`,offset:.3},{transform:`translate(${x1}px,${y1}px) scale(.7)`}],{duration:750,easing:'ease-in'}).onfinish=()=>s.remove();
+}
+let tab='prizes', gate=null, parentOK=false;
+const TABS=[{id:'prizes',name:'Prizes'},{id:'colors',name:'Colors'},{id:'grown',name:'For grown-ups'}];
+function openShop(){reloadShared();$('shop').hidden=false;parentOK=false;renderShop();$('closeShop').focus()}
+function closeShop(){$('shop').hidden=true;$('shopBtn').focus()}
+const costHTML=c=>`<span class="cost">${STAR}${c}</span>`;
+function renderShop(view){
+  updateStars(); $('balStar').innerHTML=STAR;
+  $('tabs').innerHTML=TABS.map(t=>`<button class="chip" data-tab="${t.id}" aria-pressed="${t.id===tab}">${t.name}</button>`).join('');
+  const body=$('shopBody');
+  if(view){body.innerHTML=view;return}
+  if(tab==='prizes'){
+    body.innerHTML=(prizes.length?`<div class="items">${prizes.map(p=>`<div class="item"><div class="art">${STAR}</div><h3>${esc(p.name)}</h3>${costHTML(p.cost)}${stars>=p.cost?`<button class="buy" data-prize="${esc(p.id)}">Get it!</button>`:`<button class="buy" disabled>Need ${p.cost-stars} more</button>`}</div>`).join('')}</div>`:`<p>No prizes yet. Ask a grown-up to add some!</p>`)
+      +`<p class="note">Stars from Tick Tock Time and Word Wizards all go in the same pile.</p>`;
+  }else if(tab==='colors'){
+    body.innerHTML=`<div class="items">${THEMES.map(t=>{const own=owned.includes(t.id),using=themeId===t.id;
+      return `<div class="item"><div class="art" style="background:${t.bg}"></div><h3>${t.name}</h3>${t.cost?costHTML(t.cost):'<span class="cost">Free</span>'}${using?'<button class="buy" disabled style="background:var(--ok);color:#fff;font-weight:600">Using it</button>':own?`<button class="buy own" data-use="${t.id}">Use it</button>`:stars>=t.cost?`<button class="buy" data-buy="${t.id}">Get it!</button>`:`<button class="buy" disabled>Need ${t.cost-stars} more</button>`}</div>`}).join('')}</div>`;
+  }else if(!parentOK){
+    if(!gate)gate={a:6+Math.floor(Math.random()*4),b:6+Math.floor(Math.random()*4)};
+    body.innerHTML=`<div class="grown"><p>This part is for grown-ups. Please answer to continue:</p>
+      <form id="gateForm" class="row"><label for="gateIn" style="font-size:22px">${gate.a} &times; ${gate.b} =</label><input type="number" inputmode="numeric" id="gateIn" style="width:110px"><button class="btn" type="submit">Open</button></form><p id="gateMsg" class="note"></p></div>`;
+    $('gateForm').addEventListener('submit',e=>{e.preventDefault();if(+$('gateIn').value===gate.a*gate.b){parentOK=true;gate=null;renderShop()}else $('gateMsg').textContent='Not quite, try again.'});
+    $('gateIn').focus();
+  }else{
+    const rows=ORDER.map(p=>{const s=stats[p]||[0,0],pct=s[1]?Math.round(s[0]/s[1]*100):0;return `<div class="stat"><b class="c-${p}">${PARTS[p].name}</b><span class="bar"><i class="b-${p}" style="width:${pct}%"></i></span><span>${s[1]?`${s[0]} of ${s[1]}`:'not yet'}</span></div>`}).join('');
+    body.innerHTML=`<div class="grown">
+      <h3 style="margin-top:0">How she's doing</h3><p class="note" style="margin:0 0 8px">Right on the first try, per kind of word. Word hunt picks the kinds she misses more often.</p>${rows}
+      <button class="btn alt" id="resetStats" style="margin-top:8px">Reset these numbers</button>
+      <h3>Prizes she can buy</h3><p class="note" style="margin:0 0 10px">Shared with Tick Tock Time.</p>
+      <div id="prizeRows">${prizes.map(p=>`<div class="prow" data-id="${esc(p.id)}"><input type="text" aria-label="Prize name" value="${esc(p.name)}" data-f="name"><input type="number" aria-label="Star price" min="1" value="${p.cost}" data-f="cost"><button class="del" data-del="${esc(p.id)}" aria-label="Remove prize">&times;</button></div>`).join('')}</div>
+      <button class="btn alt" id="addPrize">Add a prize</button>
+      <h3>Star rules</h3>
+      <label><input type="checkbox" id="lenient" ${shared.get('lenient',false)?'checked':''} style="width:20px;height:20px;vertical-align:middle"> Give a star even after a mistake</label>
+      <h3>Give or take stars</h3>
+      <div class="row" style="margin-top:0"><input type="number" id="adj" value="5" style="width:100px" aria-label="Number of stars"><button class="btn alt" id="give">Give</button><button class="btn alt" id="take">Take away</button></div>
+      <p class="note">Balance: ${stars} stars. Earned all-time: ${totalEarned}. Saved on this computer and browser.</p>
+      <h3>Prizes she has picked</h3>
+      ${history.length?`<ul class="hist">${history.slice().reverse().map(h=>`<li><b>${esc(h.name)}</b> &middot; ${h.cost} stars &middot; ${esc(h.when)}</li>`).join('')}</ul>`:'<p class="note" style="margin-top:0">None yet.</p>'}
+    </div>`;
+    $('prizeRows').addEventListener('input',e=>{const row=e.target.closest('.prow'),p=prizes.find(x=>x.id===row.dataset.id);if(!p)return;if(e.target.dataset.f==='name')p.name=e.target.value;else p.cost=Math.max(1,Math.round(+e.target.value||1));shared.set('prizes',prizes)});
+    $('addPrize').addEventListener('click',()=>{prizes.push({id:'p'+Date.now(),name:'New prize',cost:10});shared.set('prizes',prizes);renderShop()});
+    $('lenient').addEventListener('change',e=>shared.set('lenient',e.target.checked));
+    $('resetStats').addEventListener('click',()=>{stats={};store.set('stats',stats);renderShop()});
+    const adj=sign=>{const n=Math.round(+$('adj').value||0)*sign;stars=Math.max(0,stars+n);if(n>0)totalEarned+=n;updateStars();renderShop()};
+    $('give').addEventListener('click',()=>adj(1)); $('take').addEventListener('click',()=>adj(-1));
+  }
+}
+$('shopBtn').addEventListener('click',()=>{sfx.tap();openShop()});
+$('closeShop').addEventListener('click',closeShop);
+$('shop').addEventListener('click',e=>{if(e.target.id==='shop')closeShop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shop').hidden)closeShop()});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;sfx.tap();renderShop()}});
+$('shopBody').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.del){prizes=prizes.filter(p=>p.id!==t.dataset.del);shared.set('prizes',prizes);renderShop();return}
+  if(t.dataset.prize){const p=prizes.find(x=>x.id===t.dataset.prize);if(!p||stars<p.cost)return;sfx.tap();
+    renderShop(`<div class="ticket"><p style="margin:0;font-size:20px">Spend <b>${p.cost} stars</b> on</p><div class="big">${esc(p.name)}?</div><div class="row" style="justify-content:center"><button class="btn" data-yes="${esc(p.id)}">Yes, please!</button><button class="btn alt" data-back>Not yet</button></div></div>`);return}
+  if(t.dataset.yes){const p=prizes.find(x=>x.id===t.dataset.yes);if(!p||stars<p.cost)return;
+    stars-=p.cost;updateStars();const when=new Date().toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    history.push({name:p.name,cost:p.cost,when});shared.set('history',history);sfx.yay(true);confetti();
+    renderShop(`<div class="ticket"><p style="margin:0;font-size:20px">Prize ticket</p><div class="big">${esc(p.name)}</div><p style="font-size:20px;margin:6px 0">Show this to a grown-up!</p><p class="note" style="margin:0">${esc(when)}</p><div class="row" style="justify-content:center"><button class="btn" data-back>Done</button></div></div>`);return}
+  if(t.hasAttribute('data-back')){renderShop();return}
+  if(t.dataset.buy){const th=THEMES.find(x=>x.id===t.dataset.buy);if(!th||stars<th.cost)return;stars-=th.cost;updateStars();owned.push(th.id);store.set('owned',owned);themeId=th.id;store.set('theme',themeId);applyTheme();sfx.yay(false);confetti();renderShop();return}
+  if(t.dataset.use){themeId=t.dataset.use;store.set('theme',themeId);applyTheme();sfx.tap();renderShop()}
+});
+
+/* ---------- nav ---------- */
+function renderNav(){
+  $('modes').innerHTML=MODES.map(m=>`<button class="chip" data-mode="${m.id}" aria-pressed="${m.id===mode}">${m.name}</button>`).join('');
+  $('levels').innerHTML=LEVELS.map(l=>`<button class="chip" data-level="${l.id}" aria-pressed="${l.id===level}">${l.id}. ${l.name}</button>`).join('');
+}
+document.querySelector('nav').addEventListener('click',e=>{
+  const m=e.target.closest('[data-mode]'),l=e.target.closest('[data-level]');
+  if(m){mode=m.dataset.mode;store.set('mode',mode)}else if(l){level=+l.dataset.level;store.set('level',level)}else return;
+  sfx.tap();renderNav();newRound();
+});
+$('sound').addEventListener('change',e=>store.set('sound',e.target.checked));
+$('voice').addEventListener('change',e=>store.set('voice',e.target.checked));
+
+applyTheme(); renderNav(); updateStars(); newRound();
+}
+</script>
+</body>
+</html>

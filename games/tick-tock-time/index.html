@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tick Tock Time</title>
+<meta name="claude:search" content="A colorful game for children learning to tell time on an analog clock. Kids read the time shown on a big clock and pick the right answer, or drag the clock hands to make a given time. Levels go from o'clock and half past up to quarter hours, five minutes and any minute, with stars and friendly hints. Similar to classroom clock-reading practice and telling-time worksheets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#1d2440);--panel:light-dark(#fffdf4,#2a3358);--ink:light-dark(#2b2140,#f4f1ff);--soft:light-dark(#6b5f80,#b9b3d6);--hr:#ef4b4b;--mn:#2f6fe4;--ok:#1fa365;--face:light-dark(#ffffff,#f7f4ea);--faceink:#2b2140;--rim:#2b2140;--head:var(--ink);--tint:color-mix(in srgb,var(--bg) 40%,var(--panel))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px;border-radius:14px}
+button:focus-visible{outline:3px solid var(--mn);outline-offset:3px}
+.hr{color:var(--hr)}.mn{color:var(--mn)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:1100px;margin:auto;padding:18px 16px 6px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:700;color:var(--head)}
+.stars{background:var(--panel);border-radius:999px;padding:6px 8px 6px 16px;font-weight:600;font-size:20px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.stars .go{background:var(--mn);color:#fff;border-radius:999px;padding:4px 14px;font-size:17px}
+.stars svg{width:24px;height:24px}
+nav{max-width:1100px;margin:auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel);padding:6px 16px;font-weight:500;opacity:.85}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);opacity:1}
+.sep{flex-basis:100%;height:0}
+.home{color:var(--ink);font-weight:600;text-decoration:none;opacity:.8;font-size:16px}.home:hover{opacity:1;text-decoration:underline}
+</style>
+<header>
+  <div><a class="home" href="../../">&larr; All games</a><h1>Tick Tock Time</h1></div>
+  <button class="stars" id="shopBtn" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb400" stroke="#c77f00" stroke-width="1.2" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg><span id="starCount">0</span> <span class="sw">stars</span> <span class="go">Prize shop</span></button>
+</header>
+<nav aria-label="Game settings">
+  <div id="modes" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  <div class="sep"></div>
+  <div id="levels" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+</nav>
+
+<style>
+main{max-width:1100px;margin:auto;padding:8px 16px 32px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.clockwrap{position:relative;width:min(100%,520px);margin:auto;aspect-ratio:1}
+.buddy{position:absolute;right:-6%;bottom:-6%;width:23%;pointer-events:none}
+.buddy svg{width:100%;display:block;filter:drop-shadow(0 4px 0 rgba(0,0,0,.18))}
+.bubble{position:absolute;bottom:96%;right:30%;background:#fff;color:#2b2140;border:3px solid #2b2140;border-radius:16px;padding:4px 12px;font-weight:600;font-size:clamp(14px,2.4vw,18px);white-space:nowrap;opacity:0;transform:translateY(6px);transition:.25s}
+.bubble.on{opacity:1;transform:none}
+.hop{animation:hop .6s}
+@keyframes hop{30%{transform:translateY(-22%) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+.wobble{animation:wob .5s}
+@keyframes wob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+#clock{width:100%;height:100%;touch-action:none;user-select:none;display:block}
+#clock.drag{cursor:grab}
+.card{background:var(--panel);border-radius:28px;padding:22px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.q{font-size:clamp(22px,3.4vw,30px);font-weight:600;line-height:1.2;margin:0 0 14px}
+.target{font-size:clamp(40px,8vw,64px);font-weight:700;line-height:1;margin:6px 0 2px}
+.words{color:var(--soft);font-size:18px;margin:0 0 14px}
+.choices{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.choice{background:var(--tint);padding:10px 16px;font-size:30px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 4px 0 rgba(0,0,0,.15);transition:transform .1s}
+.choice small{font-size:15px;font-weight:500;color:var(--ink);opacity:.75;text-align:end}
+.choice:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.choice.right{background:var(--ok);color:#fff}.choice.right small{color:#fff}
+.choice.wrong{opacity:.4}
+.btn{background:var(--mn);color:#fff;padding:10px 24px;font-size:22px;font-weight:600;box-shadow:0 4px 0 #1d4aa3}
+.btn.alt{background:var(--ink);color:var(--panel);box-shadow:none;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.fb{min-height:3.2em;margin-top:14px;font-size:18px;line-height:1.35}
+.fb b{font-weight:600}
+.tools{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:15px;color:var(--soft)}
+.tools label{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+.tools input{width:20px;height:20px;accent-color:var(--mn)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:16px;margin:0 0 10px}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{display:inline-block;height:8px;border-radius:4px}
+.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.06)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+</style>
+<main>
+  <div class="clockwrap"><svg id="clock" viewBox="-125 -125 250 250" role="img" aria-label="Analog clock"></svg><div class="buddy" id="buddy" hidden><div class="bubble" id="bubble"></div><div id="buddyArt"></div></div></div>
+  <section class="card" id="card" aria-live="polite">
+    <div class="legend"><span><i style="width:22px;background:var(--hr)"></i><span class="hr">short hand = hour</span></span><span><i style="width:36px;background:var(--mn)"></i><span class="mn">long hand = minutes</span></span></div>
+    <div id="panel"></div>
+    <div class="fb" id="fb"></div>
+    <div class="tools">
+      <label><input type="checkbox" id="helpMin" checked> Show minute helpers</label>
+      <span id="musicCtl"></span>
+      <label><input type="checkbox" id="sound" checked> Sound effects</label>
+    </div>
+  </section>
+</main>
+
+<style>
+.overlay{position:fixed;inset:0;background:rgba(20,15,40,.55);display:grid;place-items:center;padding:12px;z-index:5}
+.overlay[hidden]{display:none}
+.sheet{background:var(--panel);border-radius:28px;width:min(100%,780px);max-height:94vh;overflow:auto;padding:20px}
+.shophead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.shophead h2{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.05;flex:1}
+.bal{font-size:22px;font-weight:600;display:flex;gap:6px;align-items:center}
+.bal svg,.cost svg{width:22px;height:22px}
+.x{background:var(--tint);width:44px;font-size:26px;line-height:1}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.item{background:var(--tint);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.item .art{width:96px;height:96px;display:grid;place-items:center}
+.item .art svg{width:100%;height:100%}
+.item h3{margin:0;font-size:19px;line-height:1.2}
+.cost{display:flex;gap:4px;align-items:center;font-weight:600}
+.buy{background:var(--mn);color:#fff;padding:6px 16px;font-weight:600;width:100%}
+.buy[disabled]{background:transparent;color:var(--soft);cursor:default;font-weight:500;font-size:15px}
+.buy.own{background:var(--ink);color:var(--panel)}
+.buy.using{background:var(--ok)}
+.mini{width:86px;height:86px;border-radius:50%;display:grid;place-items:center}
+.mini i{width:62px;height:62px;border-radius:50%;border:6px solid;display:block;position:relative}
+.mini i::before,.mini i::after{content:"";position:absolute;left:50%;bottom:50%;width:5px;border-radius:3px;transform-origin:bottom}
+.mini i::before{height:16px;background:#ef4b4b;transform:translateX(-50%) rotate(100deg)}
+.mini i::after{height:23px;background:#2f6fe4;transform:translateX(-50%)}
+.ticket{border:4px dashed var(--ink);border-radius:22px;padding:24px;text-align:center;background:var(--tint)}
+.ticket .big{font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1.1;margin:8px 0}
+.note{color:var(--soft);font-size:15px;margin:12px 0 0}
+.grown label{display:block;font-weight:500;margin:4px 0}
+.grown input[type=text],.grown input[type=number]{font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:2px solid var(--soft);background:var(--panel);color:var(--ink);min-height:44px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:8px;align-items:center;margin-bottom:8px}
+.del{background:var(--tint);font-size:22px}
+.grown h3{margin:20px 0 8px;font-size:20px}
+.hist{list-style:none;padding:0;margin:0;font-size:16px}
+.hist li{padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--soft) 30%,transparent)}
+</style>
+<div class="overlay" id="shop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="shophead"><h2 id="shopTitle">Prize shop</h2><div class="bal"><span id="balStar"></span><span id="bal">0</span> <span class="sw">stars</span></div><button class="x" id="closeShop" aria-label="Close">&times;</button></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="shopBody"></div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script src="../../shared/music.js"></script>
+<script>
+{
+const LEVELS=[
+  {id:'oclock',name:"O'clock",step:60},
+  {id:'half',name:'Half past',step:30},
+  {id:'quarter',name:'Quarter past & to',step:15},
+  {id:'five',name:'Every 5 minutes',step:5},
+  {id:'any',name:'Any minute',step:1}
+];
+const MODES=[{id:'read',name:'What time is it?'},{id:'set',name:'Set the clock'}];
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('ttt-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ttt-'+k,JSON.stringify(v))}catch(e){}}};
+
+let level=store.get('level','oclock'), mode=store.get('mode','read'), stars=store.get('stars',0);
+let shown=0;      // minutes past 12:00 shown on clock (0..719)
+let target=0, answered=false, tries=0, streak=0;
+$('helpMin').checked=store.get('help',true); $('sound').checked=store.get('sound',true);
+
+const lv=()=>LEVELS.find(l=>l.id===level)||LEVELS[0];
+const H=t=>{const h=Math.floor(t/60)%12;return h===0?12:h};
+const M=t=>((t%60)+60)%60;
+const fmt=t=>H(t)+':'+String(M(t)).padStart(2,'0');
+const fmtHTML=t=>`<span class="hr">${H(t)}</span>:<span class="mn">${String(M(t)).padStart(2,'0')}</span>`;
+function words(t){
+  const h=H(t),m=M(t),nh=H(t+60);
+  if(m===0)return h+" o'clock";
+  if(m===30)return 'half past '+h;
+  if(m===15)return 'quarter past '+h;
+  if(m===45)return 'quarter to '+nh;
+  if(m<30)return m+(m===1?' minute':' minutes')+' past '+h;
+  const r=60-m;return r+(r===1?' minute':' minutes')+' to '+nh;
+}
+
+/* ---------- clock drawing ---------- */
+const svg=$('clock');
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e}
+function buildFace(){
+  svg.innerHTML='';
+  el('circle',{r:104,fill:'var(--rim)'});
+  el('circle',{r:98,fill:'var(--face)'});
+  const helpers=el('g',{id:'helpers'});
+  for(let i=0;i<60;i++){
+    const a=i*6*Math.PI/180, big=i%5===0;
+    const r1=big?86:91, r2=96;
+    el('line',{x1:Math.sin(a)*r1,y1:-Math.cos(a)*r1,x2:Math.sin(a)*r2,y2:-Math.cos(a)*r2,stroke:big?'#2b2140':'#9a93ad','stroke-width':big?2.6:1,'stroke-linecap':'round'});
+  }
+  for(let n=1;n<=12;n++){
+    const a=n*30*Math.PI/180;
+    const t=el('text',{x:Math.sin(a)*72,y:-Math.cos(a)*72+7,'text-anchor':'middle','font-size':21,'font-weight':600,fill:'#2b2140','font-family':'Fredoka, sans-serif'});
+    t.textContent=n;
+    // minute helper bubbles outside
+    const mx=Math.sin(a)*114,my=-Math.cos(a)*114;
+    el('circle',{cx:mx,cy:my,r:9.5,fill:'var(--mn)'},helpers);
+    const mt=el('text',{x:mx,y:my+4,'text-anchor':'middle','font-size':n===12?9:10,'font-weight':600,fill:'#fff','font-family':'Fredoka, sans-serif'},helpers);
+    mt.textContent=n===12?'00':String(n*5).padStart(2,'0');
+  }
+  el('path',{id:'hourSweep',fill:'rgba(239,75,75,.14)'});
+  const hg=el('g',{id:'hourHand','data-hand':'hour'});
+  el('line',{x1:0,y1:10,x2:0,y2:-50,stroke:'transparent','stroke-width':24,'stroke-linecap':'round'},hg);
+  el('line',{x1:0,y1:10,x2:0,y2:-50,stroke:'#ef4b4b','stroke-width':9,'stroke-linecap':'round'},hg);
+  const mg=el('g',{id:'minHand','data-hand':'min'});
+  el('line',{x1:0,y1:14,x2:0,y2:-84,stroke:'transparent','stroke-width':24,'stroke-linecap':'round'},mg);
+  el('line',{x1:0,y1:14,x2:0,y2:-84,stroke:'#2f6fe4','stroke-width':5.5,'stroke-linecap':'round'},mg);
+  el('circle',{cx:0,cy:-84,r:5,fill:'#2f6fe4'},mg);
+  el('circle',{r:7,fill:'#2b2140'});
+  el('circle',{r:2.5,fill:'#ffd84d'});
+  helpers.style.display=$('helpMin').checked?'':'none';
+}
+function drawHands(){
+  const m=M(shown), ha=(Math.floor(shown/60)%12)*30+m*0.5, ma=m*6;
+  $('hourHand').setAttribute('transform',`rotate(${ha})`);
+  $('minHand').setAttribute('transform',`rotate(${ma})`);
+  svg.setAttribute('aria-label','Clock showing '+words(shown));
+}
+function showSweep(on){
+  const p=$('hourSweep');
+  if(!on){p.setAttribute('d','');return}
+  // wedge from the hour number the hand has passed to the next one
+  const h=Math.floor(shown/60)%12, a1=h*30*Math.PI/180, a2=(h+1)*30*Math.PI/180, r=62;
+  p.setAttribute('d',`M0 0 L${Math.sin(a1)*r} ${-Math.cos(a1)*r} A${r} ${r} 0 0 1 ${Math.sin(a2)*r} ${-Math.cos(a2)*r} Z`);
+}
+
+/* ---------- dragging (set mode) ---------- */
+let dragging=null;
+function ptAngle(e){
+  const r=svg.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*250-125, y=(e.clientY-r.top)/r.height*250-125;
+  let a=Math.atan2(x,-y)*180/Math.PI; if(a<0)a+=360;
+  return {a,d:Math.hypot(x,y)};
+}
+svg.addEventListener('pointerdown',e=>{
+  if(mode!=='set'||answered)return;
+  const tgt=e.target.closest('[data-hand]');
+  const {d}=ptAngle(e);
+  dragging=tgt?tgt.dataset.hand:(d<55?'hour':'min');
+  svg.setPointerCapture(e.pointerId); moveTo(e); e.preventDefault();
+});
+svg.addEventListener('pointermove',e=>{if(dragging)moveTo(e)});
+const endDrag=()=>{dragging=null};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+function moveTo(e){
+  const {a}=ptAngle(e), step=lv().step, before=shown;
+  if(dragging==='min'){
+    let m=Math.round(a/6/step)*step%60;
+    if(lv().step===60)m=0;
+    let delta=m-M(shown); if(delta>30)delta-=60; if(delta<-30)delta+=60;
+    shown=((shown+delta)%720+720)%720;
+  }else{
+    // hour hand: keep the same minutes, pick the hour the hand is nearest to (geared like a real clock)
+    const raw=a*2; // minutes past 12
+    const m=M(shown);
+    let best=0,bd=1e9;
+    for(let h=0;h<12;h++){const t=h*60+m;let dd=Math.abs(t-raw);dd=Math.min(dd,720-dd);if(dd<bd){bd=dd;best=t}}
+    shown=best;
+  }
+  if(shown!==before){drawHands();sfx.tick()}
+  $('fb').innerHTML='';
+}
+
+/* ---------- sound & music (all made live with Web Audio) ---------- */
+let ac=null,master,sfxBus,musBus;
+function audio(){
+  if(ac)return ac;
+  try{
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createGain();master.gain.value=.9;master.connect(ac.destination);
+    // small room reverb so notes ring like a music box
+    const rev=ac.createConvolver(),len=ac.sampleRate*1.8,b=ac.createBuffer(2,len,ac.sampleRate);
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+    rev.buffer=b;const wet=ac.createGain();wet.gain.value=.22;rev.connect(wet).connect(master);
+    sfxBus=ac.createGain();sfxBus.connect(master);sfxBus.connect(rev);
+    musBus=ac.createGain();musBus.gain.value=0;musBus.connect(master);musBus.connect(rev);
+  }catch(e){ac=null}
+  return ac;
+}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+// instruments: [frequency multiple, loudness, decay share]
+const MARIMBA=[[1,1,1],[4,.35,.25],[10,.08,.08]];
+const BELL=[[1,1,1],[2.76,.5,.6],[5.4,.25,.35],[8.9,.12,.2]];
+const BASS=[[1,1,1],[2,.3,.6]];
+const PAD=[[1,1,1],[2,.15,.8]];
+function tone(bus,f,t,dur,vol,parts){
+  for(const [mul,amp,dec] of parts){
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*mul;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*amp,t+.008);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur*dec);
+    o.connect(g).connect(bus);o.start(t);o.stop(t+dur*dec+.05);
+  }
+}
+const wood=(bus,f,t,vol)=>tone(bus,f,t,.07,vol,[[1,1,1],[2.3,.4,.6]]);
+
+const music=LGMusic.init({game:'tick-tock-time',container:$('musicCtl'),song:'bounce'});
+const duck=()=>music.duck();
+function fx(fn){if(!$('sound').checked||!audio())return;ac.resume&&ac.resume();fn(ac.currentTime)}
+const sfx={
+  tick:()=>fx(t=>wood(sfxBus,(shown%2)?1700:1300,t,.18)),
+  tap:()=>fx(t=>tone(sfxBus,hz(84),t,.15,.14,MARIMBA)),
+  yay:big=>fx(t=>{
+    duck();
+    [72,76,79,84].forEach((n,i)=>tone(sfxBus,hz(n),t+i*.09,.6,.32,MARIMBA));
+    tone(sfxBus,hz(96),t+.4,1.4,.12,BELL);tone(sfxBus,hz(91),t+.48,1.4,.1,BELL);
+    if(big)[79,84,88,91].forEach((n,i)=>tone(sfxBus,hz(n),t+.7+i*.08,.8,.26,MARIMBA));
+  }),
+  oops:()=>fx(t=>{duck();tone(sfxBus,hz(67),t,.4,.22,MARIMBA);tone(sfxBus,hz(64),t+.16,.6,.22,MARIMBA)})
+};
+
+/* ---------- questions ---------- */
+function randTime(){
+  const s=lv().step; let t;
+  do{t=Math.floor(Math.random()*12)*60+Math.floor(Math.random()*(60/s))*s}while(t===target&&Math.random()<.9);
+  return t;
+}
+/* Wrong answers are built from the mistakes children really make.
+   Example for 11:30 -> 11:06 (read the "6" as 6 minutes), 6:11 (hands swapped),
+   6:55 (hands swapped, counted by 5s), 12:30 (hour hand is near 12, so said 12). */
+const T=(h,m)=>(((h%12)+12)%12)*60+m;
+function misreads(t){
+  const h=H(t), m=M(t), c=[];
+  const n=m%5===0?(m/5||12):(Math.floor(m/5)||12);   // number the long hand is at (or just past)
+  c.push({t:T(h,n),w:3,why:'num'});                    // 11:06
+  c.push({t:T(n,h),w:3,why:'swap'});                   // 6:11
+  if(m%5===0)c.push({t:T(n,(h*5)%60),w:2,why:'swap5'});// 6:55
+  if(m>=30)c.push({t:T(h+1,m),w:4,why:'next'});        // 12:30
+  if(m>0&&m<30&&m!==15)c.push({t:T(h-1,m),w:1,why:'prev'});
+  if(m!==0&&m!==30)c.push({t:T(h,60-m),w:2,why:'mirror'});   // 3:20 vs 3:40
+  if(lv().step<=5&&m>=5)c.push({t:T(h,m-5),w:1,why:'count'});
+  if(lv().step<=5&&m<=50&&m>0)c.push({t:T(h,m+5),w:1,why:'count'});
+  if(lv().step===1&&m%5!==0)c.push({t:T(h,n*5%60),w:2,why:'round'});
+  return c;
+}
+function distractors(t){
+  const seen=new Set([t]), out=[{t,why:''}];
+  let pool=misreads(t).filter(o=>o.t>=0&&o.t<720&&!seen.has(o.t));
+  while(out.length<4&&pool.length){
+    let r=Math.random()*pool.reduce((s,o)=>s+o.w,0),i=0;
+    while(r>pool[i].w){r-=pool[i].w;i++}
+    const o=pool.splice(i,1)[0];
+    if(!seen.has(o.t)){seen.add(o.t);out.push(o)}
+  }
+  const s=lv().step;
+  while(out.length<4){const r=Math.floor(Math.random()*12)*60+Math.floor(Math.random()*(60/s))*s;if(!seen.has(r)){seen.add(r);out.push({t:r,why:''})}}
+  return out.sort(()=>Math.random()-.5);
+}
+function whyWrong(why,t){
+  const h=H(t),m=M(t),nh=H(t+60),n=m%5===0?(m/5||12):null,mm=String(m).padStart(2,'0');
+  switch(why){
+    case 'num':return n===12
+      ?`The <b class="mn">long blue hand</b> is pointing at 12. On the minute side, 12 means <b class="mn">00</b>, the start of a new hour.`
+      :`The <b class="mn">long blue hand</b> is pointing at ${n??'a mark'}, but on the minute side each number means 5 minutes. ${n?`${n} &times; 5 = <b class="mn">${m}</b> minutes.`:`It shows <b class="mn">${m}</b> minutes.`} The little blue bubbles can help you count!`;
+    case 'swap':case 'swap5':return `Those hands got switched! The <b class="hr">short red hand</b> tells the <b class="hr">hour</b>, and the <b class="mn">long blue hand</b> tells the <b class="mn">minutes</b>.`;
+    case 'next':return `The <b class="hr">short red hand</b> is getting close to ${nh}, but it hasn't reached it yet, so the hour is still <b class="hr">${h}</b>.`;
+    case 'prev':return `The <b class="hr">short red hand</b> has already gone past <b class="hr">${h}</b>, so the hour is ${h}.`;
+    case 'mirror':return `Count the minutes starting from 12 and going the way the hands move (to the right). The <b class="mn">long blue hand</b> is at <b class="mn">${mm}</b>.`;
+    case 'count':return `Almost! Count by 5s carefully from the 12 to the <b class="mn">long blue hand</b>: it's <b class="mn">${mm}</b> minutes.`;
+    case 'round':return `Look at the little marks too. Each little mark is 1 minute, so the <b class="mn">long blue hand</b> is at <b class="mn">${mm}</b>.`;
+    default:return '';
+  }
+}
+
+function newRound(){
+  answered=false; tries=0; $('fb').innerHTML=''; showSweep(false);
+  target=randTime();
+  const p=$('panel');
+  if(mode==='read'){
+    shown=target; drawHands(); svg.classList.remove('drag');
+    const opts=distractors(target);
+    p.innerHTML=`<p class="q">What time does the clock say?</p><div class="choices">${opts.map(o=>`<button class="choice" data-t="${o.t}" data-why="${o.why}"><span>${fmtHTML(o.t)}</span><small>${words(o.t)}</small></button>`).join('')}</div>`;
+    p.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>pick(b)));
+  }else{
+    shown=0; drawHands(); svg.classList.add('drag');
+    p.innerHTML=`<p class="q">Move the hands to make:</p><div class="target">${fmtHTML(target)}</div><p class="words">${words(target)}</p>
+      <p style="margin:0;color:var(--soft);font-size:16px">Drag the long blue hand around the edge. Drag the short red hand near the middle.</p>
+      <div class="row"><button class="btn" id="check">Check my clock</button><button class="btn alt" id="skip">New time</button></div>`;
+    $('check').addEventListener('click',check);
+    $('skip').addEventListener('click',newRound);
+  }
+}
+
+function explain(t){
+  const h=H(t),m=M(t),nh=H(t+60);
+  let hrLine;
+  if(m===0)hrLine=`The <b class="hr">short red hand</b> points right at <b class="hr">${h}</b>.`;
+  else hrLine=`The <b class="hr">short red hand</b> has gone past <b class="hr">${h}</b> but hasn't reached ${nh} yet, so the hour is still <b class="hr">${h}</b>.`;
+  const mnLine=m===0?`The <b class="mn">long blue hand</b> is on 12, which means <b class="mn">00</b> minutes.`
+    :`The <b class="mn">long blue hand</b> points at ${m%5===0?(m/5===0?12:m/5):'a little mark'}, which means <b class="mn">${m}</b> minutes${m%5===0?` (count by 5s: ${Array.from({length:m/5},(_,i)=>(i+1)*5).join(', ')})`:''}.`;
+  return hrLine+' '+mnLine;
+}
+
+function pick(b){
+  if(answered)return;
+  const t=+b.dataset.t;
+  if(t===target){win(b)}
+  else{
+    tries++; b.classList.add('wrong'); b.disabled=true; sfx.oops(); buddySay('oops');
+    showSweep(true);
+    const why=whyWrong(b.dataset.why,target);
+    $('fb').innerHTML=why
+      ?`<b>Oops, that's a tricky one!</b> ${why}<div style="margin-top:8px;font-size:16px;color:var(--soft)">${explain(target)}</div>`
+      :`<b>Not quite, let's look together.</b> ${explain(target)}`;
+  }
+}
+function check(){
+  if(answered)return;
+  if(shown===target){win($('check'));return}
+  tries++; sfx.oops(); buddySay('oops');
+  const hOk=H(shown)===H(target), mOk=M(shown)===M(target);
+  let msg='<b>So close!</b> ';
+  const tn=M(target)/5||12, swapped=M(target)%5===0&&H(shown)===tn&&M(shown)===(H(target)*5)%60;
+  if(swapped)msg+=`Those hands got switched! The <b class="hr">short red hand</b> should be ${M(target)===0?'on':'near'} <b class="hr">${H(target)}</b>, and the <b class="mn">long blue hand</b> should point at ${tn} for <b class="mn">${String(M(target)).padStart(2,'0')}</b> minutes.`;
+  else if(hOk&&!mOk)msg+=`Your <b class="hr">hour</b> is right. Now move the <b class="mn">long blue hand</b> to <b class="mn">${String(M(target)).padStart(2,'0')}</b> minutes.`;
+  else if(!hOk&&mOk)msg+=`Your <b class="mn">minutes</b> are right. Now the <b class="hr">short red hand</b> needs to be ${M(target)===0?'on':'just past'} <b class="hr">${H(target)}</b>.`;
+  else msg+=`Start with the <b class="mn">long blue hand</b> on <b class="mn">${String(M(target)).padStart(2,'0')}</b>, then put the <b class="hr">short red hand</b> ${M(target)===0?'on':'just past'} <b class="hr">${H(target)}</b>.`;
+  if(tries>=3)msg+=' <br>Tip: tap "New time" anytime to try a different one.';
+  $('fb').innerHTML=msg;
+}
+function win(b){
+  answered=true;
+  streak=tries===0?streak+1:0;
+  const lenient=store.get('lenient',false);
+  let earned=(tries===0||lenient)?1:0, bonus=tries===0&&streak>0&&streak%5===0;
+  if(bonus)earned++;
+  addStars(earned,true);
+  if(b.classList.contains('choice'))b.classList.add('right');
+  sfx.yay(streak>=3); confetti(); buddySay('yay');
+  const cheers=['Great job!','You got it!','Super reading!','Clock champion!','Wonderful!','Yes! That\'s it!'];
+  const starLine=earned?` +${earned} star${earned>1?'s':''}${bonus?` (bonus star for ${streak} in a row!)`:''}`
+    :' Get the next one on the first try to earn a star!';
+  $('fb').innerHTML=`<b>${cheers[Math.floor(Math.random()*cheers.length)]}</b> It's ${fmtHTML(target)}, ${words(target)}.${starLine}${streak>=3&&!bonus?` &middot; ${streak} in a row!`:''}
+    <div class="row"><button class="btn" id="next">Next one</button></div>`;
+  $('next').addEventListener('click',newRound); $('next').focus({preventScroll:true});
+}
+
+/* ---------- confetti ---------- */
+const cv=$('confetti'),cx=cv.getContext('2d');let parts=[],raf=0;
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#ef4b4b','#2f6fe4','#ffb400','#1fa365','#b45cf0'];
+  for(let i=0;i<90;i++)parts.push({x:innerWidth/2,y:innerHeight*.4,vx:(Math.random()-.5)*14,vy:-Math.random()*12-4,r:Math.random()*6+4,c:cols[i%5],a:Math.random()*6,life:90});
+  if(!raf)raf=requestAnimationFrame(step);
+}
+function step(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.life-->0);
+  for(const p of parts){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()}
+  raf=parts.length?requestAnimationFrame(step):0;
+  if(!raf)cx.clearRect(0,0,cv.width,cv.height);
+}
+
+/* ---------- rewards: stars, prize shop, buddies, clock colors ---------- */
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb400" stroke="#c77f00" stroke-width="1.2" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>';
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let owned=store.get('owned',{themes:['classic'],buddies:[]});
+let themeId=store.get('theme','classic'), buddyId=store.get('buddy',null);
+let prizes=store.get('prizes',[
+  {id:'p1',name:'Pick a bedtime story',cost:10},
+  {id:'p2',name:'Choose a game to play together',cost:15},
+  {id:'p3',name:'Pick a special treat',cost:25}]);
+let history=store.get('history',[]), totalEarned=store.get('total',stars);
+
+const THEMES=[
+  {id:'classic',name:'Sunny',cost:0},
+  {id:'ocean',name:'Ocean',cost:5,tint:'#d6f3fb',bg:'#4cc3e8',face:'#effcff',rim:'#0b4f6c',head:'#0b2f45'},
+  {id:'candy',name:'Candy',cost:8,tint:'#ffe1ee',bg:'#ff9ec7',face:'#fff4fa',rim:'#8a2a5c',head:'#4a1030'},
+  {id:'forest',name:'Forest',cost:10,tint:'#e2f5dc',bg:'#7ccf6b',face:'#f6ffef',rim:'#2e5a1f',head:'#173010'},
+  {id:'sunset',name:'Sunset',cost:12,tint:'#ffe3d1',bg:'#ff8a4c',face:'#fff7ec',rim:'#6b2a10',head:'#3a1405'},
+  {id:'space',name:'Outer space',cost:15,tint:'#e3defc',bg:'#1d1b4b',face:'#f0edff',rim:'#ffcf3f',head:'#ffffff'}];
+function applyTheme(){
+  const t=THEMES.find(x=>x.id===themeId)||THEMES[0], r=document.documentElement.style;
+  for(const k of ['bg','face','rim','head'])t[k]?r.setProperty('--'+k,t[k]):r.removeProperty('--'+k);
+  t.tint?r.setProperty('--tint',`light-dark(${t.tint},color-mix(in srgb,${t.bg} 30%,#2a3358))`):r.removeProperty('--tint');
+}
+
+const K='stroke="#2b2140" stroke-width="3" stroke-linejoin="round"';
+const eyes=(a,b,y)=>`<circle cx="${a}" cy="${y}" r="6" fill="#2b2140"/><circle cx="${a+2}" cy="${y-2}" r="2.2" fill="#fff"/><circle cx="${b}" cy="${y}" r="6" fill="#2b2140"/><circle cx="${b+2}" cy="${y-2}" r="2.2" fill="#fff"/>`;
+const cheeks=(a,b,y)=>`<circle cx="${a}" cy="${y}" r="5" fill="#ff9eb5" opacity=".7"/><circle cx="${b}" cy="${y}" r="5" fill="#ff9eb5" opacity=".7"/>`;
+const BUDDIES=[
+  {id:'kitty',name:'Kitty',cost:5,art:`<path d="M18 44 L22 8 L46 28Z" fill="#f4a340" ${K}/><path d="M82 44 L78 8 L54 28Z" fill="#f4a340" ${K}/><path d="M25 16 L27 32 L38 26Z M75 16 L73 32 L62 26Z" fill="#ffb3c7"/><circle cx="50" cy="58" r="34" fill="#f4a340" ${K}/><path d="M42 28 q8 7 16 0 M44 36 q6 5 12 0" stroke="#d9822b" stroke-width="4" fill="none" stroke-linecap="round"/>${eyes(38,62,54)}${cheeks(30,70,66)}<path d="M46 62 h8 l-4 5z" fill="#ff7a9c"/><path d="M50 67 q-5 6 -10 2 M50 67 q5 6 10 2" stroke="#2b2140" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M28 62 h-14 M28 68 l-13 4 M72 62 h14 M72 68 l13 4" stroke="#2b2140" stroke-width="2" stroke-linecap="round"/>`},
+  {id:'puppy',name:'Puppy',cost:12,art:`<circle cx="50" cy="54" r="34" fill="#d9a066" ${K}/><ellipse cx="64" cy="47" rx="10" ry="11" fill="#8a5a32"/>${eyes(38,62,50)}<ellipse cx="50" cy="68" rx="16" ry="12" fill="#f6e3c8"/><ellipse cx="50" cy="62" rx="6.5" ry="4.5" fill="#2b2140"/><path d="M47 73 q3 10 6 0z" fill="#ff7a9c" stroke="#2b2140" stroke-width="1.5"/><path d="M43 71 q7 5 14 0" stroke="#2b2140" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="18" cy="52" rx="11" ry="24" fill="#8a5a32" ${K} transform="rotate(18 18 52)"/><ellipse cx="82" cy="52" rx="11" ry="24" fill="#8a5a32" ${K} transform="rotate(-18 82 52)"/>${cheeks(30,70,64)}`},
+  {id:'bunny',name:'Bunny',cost:18,art:`<ellipse cx="37" cy="24" rx="9" ry="22" fill="#f3eef5" ${K}/><ellipse cx="63" cy="24" rx="9" ry="22" fill="#f3eef5" ${K}/><ellipse cx="37" cy="26" rx="4" ry="14" fill="#ffb3c7"/><ellipse cx="63" cy="26" rx="4" ry="14" fill="#ffb3c7"/><circle cx="50" cy="62" r="32" fill="#f3eef5" ${K}/>${eyes(39,61,58)}${cheeks(31,69,70)}<path d="M46 66 h8 l-4 4z" fill="#ff7a9c"/><path d="M50 70 q-5 5 -9 1 M50 70 q5 5 9 1" stroke="#2b2140" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="46" y="73" width="8" height="7" rx="1.5" fill="#fff" stroke="#2b2140" stroke-width="2"/>`},
+  {id:'owl',name:'Owl',cost:25,art:`<path d="M20 32 L26 8 L42 24Z M80 32 L74 8 L58 24Z" fill="#8d6e63" ${K}/><ellipse cx="50" cy="56" rx="36" ry="38" fill="#8d6e63" ${K}/><ellipse cx="50" cy="74" rx="20" ry="17" fill="#d7c2a8"/><path d="M40 70 q4 3 8 0 M52 70 q4 3 8 0 M46 78 q4 3 8 0" stroke="#a88c6f" stroke-width="2" fill="none"/><circle cx="35" cy="46" r="14" fill="#fff" ${K}/><circle cx="65" cy="46" r="14" fill="#fff" ${K}/><circle cx="37" cy="47" r="7" fill="#2b2140"/><circle cx="63" cy="47" r="7" fill="#2b2140"/><circle cx="39" cy="45" r="2.4" fill="#fff"/><circle cx="65" cy="45" r="2.4" fill="#fff"/><path d="M45 56 L55 56 L50 66Z" fill="#ffb400" stroke="#2b2140" stroke-width="2" stroke-linejoin="round"/>`}];
+const buddySvg=b=>`<svg viewBox="0 0 100 100" aria-hidden="true">${b.art}</svg>`;
+const LINES={
+  yay:['Yay!','You did it!','Clock star!','High five!','Tick-tock, you rock!','So smart!'],
+  oops:["Let's try again!","You've got this!",'Look at the short hand!','Almost!'],
+  hi:["Hi! Let's tell time!",'Ready? Go!','I love clocks!']};
+let bubbleT=0;
+function showBuddy(){
+  const b=BUDDIES.find(x=>x.id===buddyId);
+  $('buddy').hidden=!b; if(b)$('buddyArt').innerHTML=buddySvg(b);
+}
+function buddySay(kind){
+  if($('buddy').hidden)return;
+  const list=LINES[kind], art=$('buddyArt'), bub=$('bubble');
+  bub.textContent=list[Math.floor(Math.random()*list.length)];
+  bub.classList.add('on'); clearTimeout(bubbleT); bubbleT=setTimeout(()=>bub.classList.remove('on'),2200);
+  const c=kind==='oops'?'wobble':'hop'; art.classList.remove('hop','wobble'); void art.offsetWidth; art.classList.add(c);
+}
+
+function updateStars(){
+  $('starCount').textContent=stars; $('bal').textContent=stars; document.querySelectorAll('.sw').forEach(e=>e.textContent=stars===1?'star':'stars');
+  store.set('stars',stars); store.set('total',totalEarned);
+}
+function addStars(n,fly){
+  if(!n)return;
+  stars+=n; totalEarned+=n; 
+  if(fly)for(let i=0;i<n;i++)setTimeout(flyStar,i*250);
+  setTimeout(()=>{updateStars();const p=$('shopBtn');p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')},fly?750:0);
+}
+function flyStar(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const a=$('clock').getBoundingClientRect(), z=$('starCount').getBoundingClientRect();
+  const s=document.createElement('div'); s.innerHTML=STAR;
+  s.style.cssText='position:fixed;left:0;top:0;width:44px;height:44px;z-index:8;pointer-events:none';
+  document.body.appendChild(s);
+  const x0=a.left+a.width/2-22,y0=a.top+a.height/2-22,x1=z.left-14,y1=z.top-10;
+  s.animate([{transform:`translate(${x0}px,${y0}px) scale(.4)`},{transform:`translate(${x0}px,${y0-60}px) scale(1.8)`,offset:.3},{transform:`translate(${x1}px,${y1}px) scale(.7)`}],{duration:750,easing:'ease-in'}).onfinish=()=>s.remove();
+}
+
+/* shop */
+let tab='prizes', gate=null, parentOK=false;
+const TABS=[{id:'prizes',name:'Prizes'},{id:'colors',name:'Clock colors'},{id:'buddies',name:'Buddies'},{id:'grown',name:'For grown-ups'}];
+function openShop(){ $('shop').hidden=false; parentOK=false; renderShop(); $('closeShop').focus(); }
+function closeShop(){ $('shop').hidden=true; $('shopBtn').focus(); }
+function costHTML(c){return `<span class="cost">${STAR}${c}</span>`}
+function buyBtn(cost,isOwned,isUsing,key){
+  if(isUsing)return `<button class="buy using" disabled style="color:#fff;background:var(--ok);font-weight:600">Using it</button>`;
+  if(isOwned)return `<button class="buy own" data-use="${key}">Use it</button>`;
+  if(stars>=cost)return `<button class="buy" data-buy="${key}">Get it!</button>`;
+  return `<button class="buy" disabled>Need ${cost-stars} more</button>`;
+}
+function renderShop(view){
+  updateStars(); $('balStar').innerHTML=STAR;
+  $('tabs').innerHTML=TABS.map(t=>`<button class="chip" data-tab="${t.id}" aria-pressed="${t.id===tab}">${t.name}</button>`).join('');
+  const body=$('shopBody');
+  if(view)body.innerHTML=view;
+  else if(tab==='prizes'){
+    body.innerHTML=prizes.length?`<div class="items">${prizes.map(p=>`<div class="item"><div class="art" style="width:56px;height:56px">${STAR}</div><h3>${esc(p.name)}</h3>${costHTML(p.cost)}${stars>=p.cost?`<button class="buy" data-prize="${esc(p.id)}">Get it!</button>`:`<button class="buy" disabled>Need ${p.cost-stars} more</button>`}</div>`).join('')}</div>`
+      :`<p>No prizes yet. Ask a grown-up to add some!</p>`;
+    body.innerHTML+=`<p class="note">Grown-ups can change these prizes in "For grown-ups".</p>`;
+  }else if(tab==='colors'){
+    body.innerHTML=`<div class="items">${THEMES.map(t=>`<div class="item"><div class="art"><span class="mini" style="background:${t.bg||'#ffd84d'}"><i style="background:${t.face||'#fff'};border-color:${t.rim||'#2b2140'}"></i></span></div><h3>${t.name}</h3>${t.cost?costHTML(t.cost):'<span class="cost">Free</span>'}${buyBtn(t.cost,owned.themes.includes(t.id),themeId===t.id,'theme:'+t.id)}</div>`).join('')}</div>`;
+  }else if(tab==='buddies'){
+    body.innerHTML=`<div class="items">${BUDDIES.map(b=>`<div class="item"><div class="art">${buddySvg(b)}</div><h3>${b.name}</h3>${costHTML(b.cost)}${buyBtn(b.cost,owned.buddies.includes(b.id),buddyId===b.id,'buddy:'+b.id)}</div>`).join('')}</div>
+      <p class="note">Your buddy sits by the clock and cheers you on.${buddyId?' <button class="chip" data-nobuddy style="margin-inline-start:6px">Hide buddy</button>':''}</p>`;
+  }else if(tab==='grown'){
+    if(!parentOK){
+      if(!gate){const a=6+Math.floor(Math.random()*4),b=6+Math.floor(Math.random()*4);gate={a,b}}
+      body.innerHTML=`<div class="grown"><p>This part is for grown-ups. Please answer to continue:</p>
+        <form id="gateForm" class="row" style="align-items:center"><label for="gateIn" style="font-size:22px">${gate.a} &times; ${gate.b} =</label>
+        <input type="number" inputmode="numeric" id="gateIn" style="width:110px"><button class="btn" type="submit">Open</button></form><p id="gateMsg" class="note"></p></div>`;
+      $('gateForm').addEventListener('submit',e=>{e.preventDefault();
+        if(+$('gateIn').value===gate.a*gate.b){parentOK=true;gate=null;renderShop()}else{$('gateMsg').textContent='Not quite, try again.'}});
+    }else{
+      body.innerHTML=`<div class="grown">
+        <h3 style="margin-top:0">Prizes she can buy</h3>
+        <p class="note" style="margin:0 0 10px">These three are starter ideas. Change the names and star prices to anything that works for your family.</p>
+        <div id="prizeRows">${prizes.map(p=>`<div class="prow" data-id="${esc(p.id)}"><input type="text" aria-label="Prize name" value="${esc(p.name)}" data-f="name"><input type="number" aria-label="Star price" min="1" value="${p.cost}" data-f="cost"><button class="del" data-del="${esc(p.id)}" aria-label="Remove prize">&times;</button></div>`).join('')}</div>
+        <button class="btn alt" id="addPrize">Add a prize</button>
+        <h3>Star rules</h3>
+        <label><input type="checkbox" id="lenient" ${store.get('lenient',false)?'checked':''} style="width:20px;height:20px;vertical-align:middle"> Give a star even when she gets it right after a mistake</label>
+        <p class="note" style="margin-top:4px">Off: a star only for getting it right on the first try (so guessing every button doesn't earn stars). Either way, 5 in a row on the first try gives a bonus star.</p>
+        <h3>Give or take stars</h3>
+        <div class="row" style="margin-top:0;align-items:center"><input type="number" id="adj" value="5" style="width:100px" aria-label="Number of stars"><button class="btn alt" id="give">Give</button><button class="btn alt" id="take">Take away</button></div>
+        <p class="note">Balance: ${stars} stars. Earned all-time: ${totalEarned}. Stars are saved on this device and browser.</p>
+        <h3>Prizes she has picked</h3>
+        ${history.length?`<ul class="hist">${history.slice().reverse().map(h=>`<li><b>${esc(h.name)}</b> &middot; ${h.cost} stars &middot; ${esc(h.when)}</li>`).join('')}</ul><button class="btn alt" id="clearHist" style="margin-top:10px">Clear this list</button>`:'<p class="note" style="margin-top:0">None yet.</p>'}
+      </div>`;
+      $('prizeRows').addEventListener('input',e=>{const row=e.target.closest('.prow'),p=prizes.find(x=>x.id===row.dataset.id);if(!p)return;
+        if(e.target.dataset.f==='name')p.name=e.target.value; else p.cost=Math.max(1,Math.round(+e.target.value||1)); store.set('prizes',prizes)});
+      $('addPrize').addEventListener('click',()=>{prizes.push({id:'p'+Date.now(),name:'New prize',cost:10});store.set('prizes',prizes);renderShop();const ins=$('prizeRows').querySelectorAll('input[type=text]');const last=ins[ins.length-1];last.focus();last.select()});
+      $('lenient').addEventListener('change',e=>store.set('lenient',e.target.checked));
+      const adj=sign=>{const n=Math.round(+$('adj').value||0)*sign;stars=Math.max(0,stars+n);if(n>0)totalEarned+=n;updateStars();renderShop()};
+      $('give').addEventListener('click',()=>adj(1)); $('take').addEventListener('click',()=>adj(-1));
+      const ch=$('clearHist'); if(ch)ch.addEventListener('click',()=>{history=[];store.set('history',history);renderShop()});
+    }
+  }
+}
+$('shopBtn').addEventListener('click',()=>{sfx.tap();openShop()});
+$('closeShop').addEventListener('click',closeShop);
+$('shop').addEventListener('click',e=>{if(e.target.id==='shop')closeShop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shop').hidden)closeShop()});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;sfx.tap();renderShop()}});
+$('shopBody').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.del){prizes=prizes.filter(p=>p.id!==t.dataset.del);store.set('prizes',prizes);renderShop();return}
+  if(t.hasAttribute('data-nobuddy')){buddyId=null;store.set('buddy',null);showBuddy();renderShop();return}
+  if(t.dataset.prize){
+    const p=prizes.find(x=>x.id===t.dataset.prize);if(!p||stars<p.cost)return;
+    sfx.tap();
+    renderShop(`<div class="ticket"><p style="margin:0;font-size:20px">Spend <b>${p.cost} stars</b> on</p><div class="big">${esc(p.name)}?</div>
+      <div class="row" style="justify-content:center"><button class="btn" data-yes="${esc(p.id)}">Yes, please!</button><button class="btn alt" data-back>Not yet</button></div></div>`);
+    return;
+  }
+  if(t.dataset.yes){
+    const p=prizes.find(x=>x.id===t.dataset.yes);if(!p||stars<p.cost)return;
+    stars-=p.cost; updateStars();
+    const when=new Date().toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    history.push({name:p.name,cost:p.cost,when}); store.set('history',history);
+    sfx.yay(true); confetti();
+    renderShop(`<div class="ticket"><p style="margin:0;font-size:20px">Prize ticket</p><div class="big">${esc(p.name)}</div><p style="font-size:20px;margin:6px 0">Show this to a grown-up!</p><p class="note" style="margin:0">${esc(when)}</p>
+      <div class="row" style="justify-content:center"><button class="btn" data-back>Done</button></div></div>`);
+    return;
+  }
+  if(t.hasAttribute('data-back')){renderShop();return}
+  const key=t.dataset.buy||t.dataset.use; if(!key)return;
+  const [kind,id]=key.split(':');
+  if(t.dataset.buy){
+    const item=(kind==='theme'?THEMES:BUDDIES).find(x=>x.id===id); if(!item||stars<item.cost)return;
+    stars-=item.cost; updateStars(); owned[kind==='theme'?'themes':'buddies'].push(id); store.set('owned',owned);
+    sfx.yay(false); confetti();
+  }else sfx.tap();
+  if(kind==='theme'){themeId=id;store.set('theme',id);applyTheme()}
+  else{buddyId=id;store.set('buddy',id);showBuddy();setTimeout(()=>buddySay('hi'),300)}
+  renderShop();
+});
+
+/* ---------- settings ---------- */
+function renderNav(){
+  $('modes').innerHTML=MODES.map(m=>`<button class="chip" data-mode="${m.id}" aria-pressed="${m.id===mode}">${m.name}</button>`).join('');
+  $('levels').innerHTML=LEVELS.map((l,i)=>`<button class="chip" data-level="${l.id}" aria-pressed="${l.id===level}">${i+1}. ${l.name}</button>`).join('');
+  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;store.set('mode',mode);renderNav();newRound()}));
+  document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>{level=b.dataset.level;store.set('level',level);renderNav();newRound()}));
+}
+$('helpMin').addEventListener('change',e=>{store.set('help',e.target.checked);$('helpers').style.display=e.target.checked?'':'none'});
+$('sound').addEventListener('change',e=>store.set('sound',e.target.checked));
+document.querySelectorAll('nav').forEach(n=>n.addEventListener('click',e=>{if(e.target.closest('.chip'))sfx.tap()}));
+
+addEventListener('focus',()=>{stars=store.get('stars',stars);totalEarned=store.get('total',totalEarned);prizes=store.get('prizes',prizes);history=store.get('history',history);updateStars()});
+applyTheme(); buildFace(); renderNav(); updateStars(); showBuddy(); newRound(); setTimeout(()=>buddySay('hi'),800);
+}
+</script>
+</body>
+</html>
