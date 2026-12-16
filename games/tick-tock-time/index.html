@@ -133,7 +133,7 @@ main{max-width:1100px;margin:auto;padding:8px 16px 32px;display:grid;grid-templa
 </style>
 <div class="overlay" id="shop" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
-    <div class="shophead"><h2 id="shopTitle">Prize shop</h2><div class="bal"><span id="balStar"></span><span id="bal">0</span> <span class="sw">stars</span></div><button class="x" id="closeShop" aria-label="Close">&times;</button></div>
+    <div class="shophead"><h2 id="shopTitle">Riley's prize shop</h2><div class="bal"><span id="balStar"></span><span id="bal">0</span> <span class="sw">stars</span></div><button class="x" id="closeShop" aria-label="Close">&times;</button></div>
     <div class="tabs" id="tabs"></div>
     <div id="shopBody"></div>
   </div>
@@ -153,7 +153,10 @@ const LEVELS=[
 const MODES=[{id:'read',name:'What time is it?'},{id:'set',name:'Set the clock'}];
 const NS='http://www.w3.org/2000/svg';
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem('ttt-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ttt-'+k,JSON.stringify(v))}catch(e){}}};
+/* stars, prizes and star rules are Riley's bank (shared with her other games); other settings stay ttt-* */
+(function(){try{if(localStorage.getItem('lg-riley-stars')==null&&localStorage.getItem('ttt-stars')!=null)['stars','total','prizes','history','lenient'].forEach(k=>{const v=localStorage.getItem('ttt-'+k);if(v!=null)localStorage.setItem('lg-riley-'+k,v)})}catch(e){}})();
+const BANK=new Set(['stars','total','prizes','history','lenient']),KEY=k=>(BANK.has(k)?'lg-riley-':'ttt-')+k;
+const store={get(k,d){try{const v=localStorage.getItem(KEY(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(KEY(k),JSON.stringify(v))}catch(e){}}};
 
 let level=store.get('level','oclock'), mode=store.get('mode','read'), stars=store.get('stars',0);
 let shown=0;      // minutes past 12:00 shown on clock (0..719)

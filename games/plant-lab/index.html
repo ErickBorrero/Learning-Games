@@ -294,7 +294,7 @@ let mode=store.get('mode','quiz'), topic=store.get('topic','all');
 let stats=store.get('stats',{}), missed=store.get('missed',{}), cardBox=store.get('box',{});
 let streak=0, best=store.get('best',0), round=null, recent=[];
 const music=LGMusic.init({game:'plant-lab',container:$('musicCtl'),song:'cozy',volume:.5});
-const stars=LGStars.mount($('starSlot'),{grownUps:()=>`<h3 style="margin-top:0">Ailani's progress</h3>${statRows()}`});
+const stars=LGStars.mount($('starSlot'),{kid:'ailani',grownUps:()=>`<h3 style="margin-top:0">Ailani's progress</h3>${statRows()}`});
 $('sound').checked=store.get('sound',true);
 function record(t,ok){const s=stats[t]||[0,0];s[1]++;if(ok)s[0]++;stats[t]=s;store.set('stats',stats)}
 const pct=t=>{const s=stats[t];return s&&s[1]?Math.round(s[0]/s[1]*100):null};

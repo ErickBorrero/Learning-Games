@@ -28,7 +28,7 @@ sounds/music/              put your own mp3 songs here
 netlify.toml               tells Netlify there is nothing to build
 ```
 
-**Stars are shared.** All games use the same star bank and prize list (saved in the browser on that computer), so stars from any game can be spent in any game's Prize shop. Grown-ups edit the prizes behind the "For grown-ups" tab.
+**Each kid has their own stars.** Riley's games share Riley's star bank and prize list, Ailani's share hers (saved in the browser on that device, keys `lg-<kid>-stars`, `-total`, `-prizes`, `-history`, `-lenient`). Ezra's games keep a simple star jar with no shop, since he can't read yet. Grown-ups edit each kid's prizes behind the "For grown-ups" tab. The home page shows the stars of whoever is picked in "Who's playing?".
 
 ## Music
 
@@ -65,5 +65,5 @@ Connect the repo to Netlify. There is no build command; the publish folder is th
 
 1. Make `games/<new-game>/index.html` (copy an existing game as a starting point).
 2. Add `<script src="../../shared/music.js"></script>` and call `LGMusic.init({game:'<new-game>', container: someElement})`.
-3. Use the `ttt-stars`, `ttt-total`, `ttt-prizes`, `ttt-history` and `ttt-lenient` keys in localStorage to share the star bank.
+3. For stars, add `<script src="../../shared/stars.js"></script>` and call `LGStars.mount(slot, {kid:'riley'})` with the kid the game is for.
 4. Add a card for it on the home page, with `data-kids` set to the kids it's for.

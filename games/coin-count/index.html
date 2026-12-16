@@ -137,7 +137,7 @@ const lv=()=>LEVELS.find(l=>l.id===level)||LEVELS[0];
 $('vals').checked=store.get('vals',true); $('sound').checked=store.get('sound',true);
 
 const music=LGMusic.init({game:'coin-count',container:$('musicCtl'),song:'island'});
-const stars=LGStars.mount($('starSlot'));
+const stars=LGStars.mount($('starSlot'),{kid:'riley'});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
 function note(f,t,d,v,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}

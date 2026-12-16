@@ -28,7 +28,7 @@ h1{margin:0;font-size:clamp(36px,7vw,60px);line-height:1}
 .game p{margin:0;color:var(--soft)}
 .who{display:flex;gap:10px;align-items:center;margin-top:22px;font-size:22px;font-weight:600;flex-wrap:wrap}
 .who select{font:inherit;font-size:22px;color:var(--ink);background:var(--panel);border:3px solid var(--ink);border-radius:16px;padding:6px 14px;min-height:52px;cursor:pointer}
-.game[hidden]{display:none}
+.game[hidden],.stars[hidden]{display:none}
 .soon{border:4px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:28px;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft);min-height:200px}
 </style>
 </head>
@@ -79,7 +79,8 @@ h1{margin:0;font-size:clamp(36px,7vw,60px);line-height:1}
 </div>
 </div>
 <script>
-try{const s=JSON.parse(localStorage.getItem('ttt-stars'))||0;document.getElementById('stars').textContent=s;document.getElementById('sw').textContent=s===1?'star':'stars'}catch(e){}
+(function(){try{if(localStorage.getItem('lg-riley-stars')==null&&localStorage.getItem('ttt-stars')!=null)['stars','total','prizes','history','lenient'].forEach(k=>{const v=localStorage.getItem('ttt-'+k);if(v!=null)localStorage.setItem('lg-riley-'+k,v)})}catch(e){}})();
+function showStars(k){const box=document.querySelector('.stars');if(k==='all'){box.hidden=true;return}box.hidden=false;let s=0;try{s=JSON.parse(localStorage.getItem(k==='ezra'?'au-jar':'lg-'+k+'-stars'))||0}catch(e){}document.getElementById('stars').textContent=s;document.getElementById('sw').textContent=(s===1?'star':'stars')}
 /* Each game card lists the kids it's for in data-kids (space separated). The choice is remembered on this computer. */
 const kid=document.getElementById('kid');
 try{const k=localStorage.getItem('lg-kid');if(k&&kid.querySelector(`option[value="${k}"]`))kid.value=k}catch(e){}
@@ -87,6 +88,7 @@ function filter(){
   const k=kid.value;let shown=0;
   document.querySelectorAll('.game').forEach(g=>{const on=k==='all'||g.dataset.kids.split(' ').includes(k);g.hidden=!on;if(on)shown++});
   document.getElementById('soon').textContent=shown?'More games coming soon!':`Games for ${kid.selectedOptions[0].textContent.replace(/ \(.*/,'')} are coming soon!`;
+  showStars(k);
   try{localStorage.setItem('lg-kid',k)}catch(e){}
 }
 kid.addEventListener('change',filter);filter();

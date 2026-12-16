@@ -193,7 +193,7 @@ function mc(ans,wrong,labels={}){
 let skill=store.get('skill','learn'), stats=store.get('stats',{}), streak=0, best=store.get('best',0), round=null;
 $('typeMode').checked=store.get('type',false);$('sound').checked=store.get('sound',true);
 const music=LGMusic.init({game:'radical-rush',container:$('musicCtl'),song:'arcade',volume:.45});
-const stars=LGStars.mount($('starSlot'),{grownUps:()=>`<h3 style="margin-top:0">Ailani's radicals progress</h3>${statRows()}`});
+const stars=LGStars.mount($('starSlot'),{kid:'ailani',grownUps:()=>`<h3 style="margin-top:0">Ailani's radicals progress</h3>${statRows()}`});
 function record(k,ok){const s=stats[k]||[0,0];s[1]++;if(ok)s[0]++;stats[k]=s;store.set('stats',stats)}
 const pct=k=>{const s=stats[k];return s&&s[1]?Math.round(s[0]/s[1]*100):null};
 function statRows(){return ORDER.map(k=>{const s=stats[k]||[0,0],p=pct(k);return `<div class="stat"><b>${SKILLS[k].name}</b><span class="bar"><i style="width:${p||0}%"></i></span><span>${s[1]?`${s[0]}/${s[1]} (${p}%)`:'not yet'}</span></div>`}).join('')}

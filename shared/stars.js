@@ -1,15 +1,18 @@
 /* Shared star bank + prize shop for the learning games.
-   Uses the same saved keys (ttt-*) as Tick Tock Time and Word Wizards, so all games share one pile of stars
-   and one prize list on a computer.
+   Each kid has their own star bank and prize list: pass {kid:'riley'} (or 'ailani', 'ezra').
+   Saved as lg-<kid>-stars, -total, -prizes, -history, -lenient. Tick Tock Time and Word Wizards use Riley's keys directly.
 
    Use:
      <script src="../../shared/stars.js"></script>
-     const stars = LGStars.mount(document.getElementById('starSlot'), {grownUps: () => '<h3>Extra html</h3>'});
+     const stars = LGStars.mount(document.getElementById('starSlot'), {kid:'riley', grownUps: () => '<h3>Extra html</h3>'});
      stars.add(1);            // give stars (flies a star to the counter)
      stars.lenient()          // grown-up setting: give a star even after a mistake
 */
 (function(){
-const K = k => 'ttt-' + k;
+let PFX = 'lg-riley-';
+const K = k => PFX + k;
+const NAMES = {riley:'Riley', ailani:'Ailani', ezra:'Ezra'};
+(function(){try{if(localStorage.getItem('lg-riley-stars')==null&&localStorage.getItem('ttt-stars')!=null)['stars','total','prizes','history','lenient'].forEach(k=>{const v=localStorage.getItem('ttt-'+k);if(v!=null)localStorage.setItem('lg-riley-'+k,v)})}catch(e){}})();
 const get = (k, d) => { try { const v = localStorage.getItem(K(k)); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const set = (k, v) => { try { localStorage.setItem(K(k), JSON.stringify(v)); } catch (e) {} };
 const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -41,7 +44,7 @@ const CSS = `
 .lgs-prow{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px;gap:8px;align-items:center;margin-bottom:8px}
 .lgs-g h3{margin:20px 0 8px;font-size:20px}.lgs-hist{list-style:none;padding:0;margin:0}.lgs-hist li{padding:6px 0;border-bottom:1px solid #e6dfd0}`;
 
-let stars = get('stars', 0), total = get('total', stars), prizes = get('prizes', DEFAULT_PRIZES), history = get('history', []);
+let stars = 0, total = 0, prizes = DEFAULT_PRIZES, history = [];
 let btn, ov, tab = 'prizes', ok = false, gate = null, opts = {};
 const reload = () => { stars = get('stars', stars); total = get('total', total); prizes = get('prizes', prizes); history = get('history', history); };
 function show(){ if (!btn) return; btn.querySelector('.n').textContent = stars; btn.querySelector('.w').textContent = stars === 1 ? 'star' : 'stars'; set('stars', stars); set('total', total); }
@@ -54,7 +57,7 @@ function render(view){
   if (view) { b.innerHTML = view; return; }
   if (tab === 'prizes') {
     b.innerHTML = (prizes.length ? `<div class="lgs-items">${prizes.map(p => `<div class="lgs-item"><div class="a">${STAR}</div><h3>${esc(p.name)}</h3><span class="lgs-cost">${STAR}${p.cost}</span>${stars >= p.cost ? `<button class="lgs-buy" data-p="${esc(p.id)}">Get it!</button>` : `<button class="lgs-buy" disabled>Need ${p.cost - stars} more</button>`}</div>`).join('')}</div>` : '<p>No prizes yet. Ask a grown-up to add some!</p>')
-      + '<p class="lgs-note">Stars from every learning game go in the same pile.</p>';
+      + `<p class="lgs-note">These are ${NAMES[PFX.slice(3,-1)]}'s stars, from all of ${NAMES[PFX.slice(3,-1)]}'s games.</p>`;
   } else if (!ok) {
     if (!gate) gate = {a: 6 + Math.floor(Math.random()*4), b: 6 + Math.floor(Math.random()*4)};
     b.innerHTML = `<div class="lgs-g"><p>This part is for grown-ups. Please answer to continue:</p><form class="lgs-row"><label style="font-size:22px">${gate.a} &times; ${gate.b} = <input type="number" inputmode="numeric" style="width:110px"></label><button class="lgs-big" type="submit">Open</button></form><p class="lgs-note gm"></p></div>`;
@@ -100,13 +103,15 @@ function fly(){
 
 window.LGStars = {
   mount(slot, o = {}){
-    opts = o;
+    opts = o; PFX = 'lg-' + (o.kid || 'riley') + '-';
+    stars = get('stars', 0); total = get('total', stars); prizes = get('prizes', DEFAULT_PRIZES); history = get('history', []);
+    const who = NAMES[o.kid || 'riley'];
     if (!document.getElementById('lgs-css')) { const st = document.createElement('style'); st.id = 'lgs-css'; st.textContent = CSS; document.head.appendChild(st); }
     btn = document.createElement('button'); btn.className = 'lgs-btn'; btn.setAttribute('aria-live', 'polite');
     btn.innerHTML = `${STAR}<span class="n">0</span> <span class="w">stars</span> <span class="go">Prize shop</span>`;
     slot.appendChild(btn); btn.addEventListener('click', open);
     ov = document.createElement('div'); ov.className = 'lgs-ov'; ov.hidden = true;
-    ov.innerHTML = `<div class="lgs-sh" role="dialog" aria-modal="true" aria-label="Prize shop"><div class="lgs-hd"><h2>Prize shop</h2><div class="lgs-bal">${STAR}<span>0</span></div><button class="lgs-x lgs-close" aria-label="Close">&times;</button></div><div class="lgs-tabs"></div><div class="lgs-body"></div></div>`;
+    ov.innerHTML = `<div class="lgs-sh" role="dialog" aria-modal="true" aria-label="${who}'s prize shop"><div class="lgs-hd"><h2>${who}'s prize shop</h2><div class="lgs-bal">${STAR}<span>0</span></div><button class="lgs-x lgs-close" aria-label="Close">&times;</button></div><div class="lgs-tabs"></div><div class="lgs-body"></div></div>`;
     document.body.appendChild(ov); ov.addEventListener('click', onClick);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) close(); });
     addEventListener('focus', () => { reload(); show(); });

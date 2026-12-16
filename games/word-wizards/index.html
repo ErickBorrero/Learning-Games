@@ -137,7 +137,7 @@ main{max-width:1100px;margin:auto;padding:8px 16px 32px}
 </main>
 <div class="overlay" id="shop" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
-    <div class="shophead"><h2 id="shopTitle">Prize shop</h2><div class="bal"><span id="balStar"></span><span id="bal">0</span> <span class="sw">stars</span></div><button class="x" id="closeShop" aria-label="Close">&times;</button></div>
+    <div class="shophead"><h2 id="shopTitle">Riley's prize shop</h2><div class="bal"><span id="balStar"></span><span id="bal">0</span> <span class="sw">stars</span></div><button class="x" id="closeShop" aria-label="Close">&times;</button></div>
     <div class="tabs" id="tabs"></div>
     <div id="shopBody"></div>
   </div>
@@ -151,7 +151,9 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rand=a=>a[Math.floor(Math.random()*a.length)];
 /* Stars, prizes and the prize list are shared with Tick Tock Time (same keys), so she has one star bank. */
-const shared={get(k,d){try{const v=localStorage.getItem('ttt-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ttt-'+k,JSON.stringify(v))}catch(e){}}};
+/* Riley's star bank (shared with her other games) */
+(function(){try{if(localStorage.getItem('lg-riley-stars')==null&&localStorage.getItem('ttt-stars')!=null)['stars','total','prizes','history','lenient'].forEach(k=>{const v=localStorage.getItem('ttt-'+k);if(v!=null)localStorage.setItem('lg-riley-'+k,v)})}catch(e){}})();
+const shared={get(k,d){try{const v=localStorage.getItem('lg-riley-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('lg-riley-'+k,JSON.stringify(v))}catch(e){}}};
 const store={get(k,d){try{const v=localStorage.getItem('ww-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ww-'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- the five kinds of words ---------- */
@@ -691,7 +693,7 @@ function renderShop(view){
   if(view){body.innerHTML=view;return}
   if(tab==='prizes'){
     body.innerHTML=(prizes.length?`<div class="items">${prizes.map(p=>`<div class="item"><div class="art">${STAR}</div><h3>${esc(p.name)}</h3>${costHTML(p.cost)}${stars>=p.cost?`<button class="buy" data-prize="${esc(p.id)}">Get it!</button>`:`<button class="buy" disabled>Need ${p.cost-stars} more</button>`}</div>`).join('')}</div>`:`<p>No prizes yet. Ask a grown-up to add some!</p>`)
-      +`<p class="note">Stars from Tick Tock Time and Word Wizards all go in the same pile.</p>`;
+      +`<p class="note">These are Riley's stars, from all of Riley's games.</p>`;
   }else if(tab==='colors'){
     body.innerHTML=`<div class="items">${THEMES.map(t=>{const own=owned.includes(t.id),using=themeId===t.id;
       return `<div class="item"><div class="art" style="background:${t.bg}"></div><h3>${t.name}</h3>${t.cost?costHTML(t.cost):'<span class="cost">Free</span>'}${using?'<button class="buy" disabled style="background:var(--ok);color:#fff;font-weight:600">Using it</button>':own?`<button class="buy own" data-use="${t.id}">Use it</button>`:stars>=t.cost?`<button class="buy" data-buy="${t.id}">Get it!</button>`:`<button class="buy" disabled>Need ${t.cost-stars} more</button>`}</div>`}).join('')}</div>`;
@@ -706,7 +708,7 @@ function renderShop(view){
     body.innerHTML=`<div class="grown">
       <h3 style="margin-top:0">How she's doing</h3><p class="note" style="margin:0 0 8px">Right on the first try, per kind of word. Word hunt picks the kinds she misses more often.</p>${rows}
       <button class="btn alt" id="resetStats" style="margin-top:8px">Reset these numbers</button>
-      <h3>Prizes she can buy</h3><p class="note" style="margin:0 0 10px">Shared with Tick Tock Time.</p>
+      <h3>Prizes she can buy</h3><p class="note" style="margin:0 0 10px">Shared with Riley's other games.</p>
       <div id="prizeRows">${prizes.map(p=>`<div class="prow" data-id="${esc(p.id)}"><input type="text" aria-label="Prize name" value="${esc(p.name)}" data-f="name"><input type="number" aria-label="Star price" min="1" value="${p.cost}" data-f="cost"><button class="del" data-del="${esc(p.id)}" aria-label="Remove prize">&times;</button></div>`).join('')}</div>
       <button class="btn alt" id="addPrize">Add a prize</button>
       <h3>Star rules</h3>
