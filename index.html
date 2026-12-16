@@ -26,6 +26,9 @@ h1{margin:0;font-size:clamp(36px,7vw,60px);line-height:1}
 .subj{display:inline-block;font-size:14px;font-weight:600;border-radius:999px;padding:2px 12px;color:#fff}
 .game h2{margin:8px 0 4px;font-size:30px;line-height:1.1}
 .game p{margin:0;color:var(--soft)}
+.who{display:flex;gap:10px;align-items:center;margin-top:22px;font-size:22px;font-weight:600;flex-wrap:wrap}
+.who select{font:inherit;font-size:22px;color:var(--ink);background:var(--panel);border:3px solid var(--ink);border-radius:16px;padding:6px 14px;min-height:52px;cursor:pointer}
+.game[hidden]{display:none}
 .soon{border:4px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:28px;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft);min-height:200px}
 </style>
 </head>
@@ -35,20 +38,38 @@ h1{margin:0;font-size:clamp(36px,7vw,60px);line-height:1}
   <div><h1>Learning Games</h1><p class="sub">Pick a game and earn stars!</p></div>
   <div class="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffb400" stroke="#c77f00" stroke-width="1.2" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg><span id="stars">0</span> <span id="sw">stars</span></div>
 </header>
+<label class="who">Who's playing?
+  <select id="kid">
+    <option value="all">Everyone</option>
+    <option value="ezra">Ezra (pre-K)</option>
+    <option value="riley">Riley (4th grade)</option>
+    <option value="ailani">Ailani (9th grade)</option>
+  </select>
+</label>
 <div class="games">
-  <a class="game" href="games/tick-tock-time/">
+  <a class="game" href="games/tick-tock-time/" data-kids="riley">
     <div class="pic" style="background:#ffd84d"><svg viewBox="-60 -60 120 120" aria-hidden="true"><circle r="54" fill="#2b2140"/><circle r="49" fill="#fff"/><g stroke="#2b2140" stroke-width="3" stroke-linecap="round"><line y1="-40" y2="-46"/><line x1="40" x2="46"/><line y1="40" y2="46"/><line x1="-40" x2="-46"/></g><line y2="-24" stroke="#ef4b4b" stroke-width="7" stroke-linecap="round" transform="rotate(100)"/><line y2="-40" stroke="#2f6fe4" stroke-width="4.5" stroke-linecap="round"/><circle r="5" fill="#2b2140"/></svg></div>
     <div class="txt"><span class="subj" style="background:#2f6fe4">Math</span><h2>Tick Tock Time</h2><p>Learn to tell time on a real clock.</p></div>
   </a>
-  <a class="game" href="games/word-wizards/">
+  <a class="game" href="games/word-wizards/" data-kids="riley">
     <div class="pic" style="background:#8ee3c8"><svg viewBox="0 0 180 120" aria-hidden="true" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" text-anchor="middle"><rect x="8" y="12" width="76" height="34" rx="12" fill="#e5484d"/><text x="46" y="37" fill="#fff">noun</text><rect x="96" y="12" width="76" height="34" rx="12" fill="#2f6fe4"/><text x="134" y="37" fill="#fff">verb</text><rect x="20" y="58" width="140" height="34" rx="12" fill="#1a9a5c"/><text x="90" y="83" fill="#fff">adjective</text><rect x="30" y="98" width="56" height="18" rx="9" fill="#9b51e0"/><rect x="96" y="98" width="56" height="18" rx="9" fill="#e07b00"/></svg></div>
     <div class="txt"><span class="subj" style="background:#1a9a5c">English</span><h2>Word Wizards</h2><p>Nouns, verbs, adjectives, pronouns and adverbs.</p></div>
   </a>
-  <div class="soon">More games coming soon!</div>
+  <div class="soon" id="soon">More games coming soon!</div>
 </div>
 </div>
 <script>
 try{const s=JSON.parse(localStorage.getItem('ttt-stars'))||0;document.getElementById('stars').textContent=s;document.getElementById('sw').textContent=s===1?'star':'stars'}catch(e){}
+/* Each game card lists the kids it's for in data-kids (space separated). The choice is remembered on this computer. */
+const kid=document.getElementById('kid');
+try{const k=localStorage.getItem('lg-kid');if(k&&kid.querySelector(`option[value="${k}"]`))kid.value=k}catch(e){}
+function filter(){
+  const k=kid.value;let shown=0;
+  document.querySelectorAll('.game').forEach(g=>{const on=k==='all'||g.dataset.kids.split(' ').includes(k);g.hidden=!on;if(on)shown++});
+  document.getElementById('soon').textContent=shown?'More games coming soon!':`Games for ${kid.selectedOptions[0].textContent.replace(/ \(.*/,'')} are coming soon!`;
+  try{localStorage.setItem('lg-kid',k)}catch(e){}
+}
+kid.addEventListener('change',filter);filter();
 </script>
 </body>
 </html>

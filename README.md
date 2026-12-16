@@ -9,7 +9,7 @@ Fun practice games for school topics, made to play right on a laptop or tablet. 
 | Tick Tock Time | Math: telling time on an analog clock | `games/tick-tock-time/` |
 | Word Wizards | English: nouns, verbs, adjectives, pronouns, adverbs | `games/word-wizards/` |
 
-The home page (`index.html`) links to every game.
+The home page (`index.html`) links to every game. A "Who's playing?" menu at the top filters the games by kid: each game card has `data-kids="..."` listing who it's for (`ezra`, `riley`, `ailani`, space separated).
 
 ## How it fits together
 
@@ -60,4 +60,4 @@ Connect the repo to Netlify. There is no build command; the publish folder is th
 1. Make `games/<new-game>/index.html` (copy an existing game as a starting point).
 2. Add `<script src="../../shared/music.js"></script>` and call `LGMusic.init({game:'<new-game>', container: someElement})`.
 3. Use the `ttt-stars`, `ttt-total`, `ttt-prizes`, `ttt-history` and `ttt-lenient` keys in localStorage to share the star bank.
-4. Add a card for it on the home page.
+4. Add a card for it on the home page, with `data-kids` set to the kids it's for.
