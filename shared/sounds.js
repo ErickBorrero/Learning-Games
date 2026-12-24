@@ -117,7 +117,9 @@ function init(opts){
     return s.decoding = s.bytes.then(b => b && ac.decodeAudioData(b)).then(b => { s.buffer = b; })
       .catch(() => { s.broken = true; console.warn(`Can't play ${s.name}, using the built-in sound.`); });
   }
-  const pick = slot => { let s = slots[slot]; if (!s && like[slot]) s = slots[like[slot]]; return s && !s.broken ? s : null; };
+  // the slot itself, then the ones it's like: first look for an mp3, then for a built-in sound
+  const chain = slot => { const c = []; for (let k = slot; k && !c.includes(k); k = like[k]) c.push(k); return c; };
+  const pick = slot => { const k = chain(slot).find(k => slots[k] && !slots[k].broken); return k ? slots[k] : null; };
   const stop = slot => { const p = playing[slot]; if (p) { delete playing[slot]; try { p(); } catch (e) {} } };
   const duck = (slot, secs) => { if (!quiet.has(slot) && opts.music) opts.music.duck(secs); };
 
@@ -142,8 +144,8 @@ function init(opts){
     if (ac.state !== 'running') ac.resume();
     const s = pick(slot);
     if (s && playFile(slot, s, o)) return;
-    const make = builtIn[slot] || builtIn[like[slot]];
-    if (make) { duck(slot); make(synth, o); }
+    const k = chain(slot).find(k => builtIn[k]);
+    if (k) { duck(slot); builtIn[k](synth, o); }
   }
 
   // the first tap wakes the audio up, gets the mp3s ready and plays the intro

@@ -144,7 +144,9 @@ main{max-width:1100px;margin:auto;padding:8px 16px 32px}
 </div>
 <canvas id="confetti"></canvas>
 
+<script src="sounds.js"></script>
 <script src="../../shared/music.js"></script>
+<script src="../../shared/sounds.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -377,33 +379,14 @@ function record(p,ok){if(!p)return;const s=stats[p]||[0,0];s[1]++;if(ok)s[0]++;s
 
 /* ---------- sounds ---------- */
 const music=LGMusic.init({game:'word-wizards',container:$('musicCtl'),song:'musicbox'});
-let ac=null,sfxBus;
-function audio(){
-  if(ac)return ac;
-  try{ac=new (window.AudioContext||window.webkitAudioContext)();sfxBus=ac.createGain();sfxBus.gain.value=.9;sfxBus.connect(ac.destination)}catch(e){ac=null}
-  return ac;
-}
-const hz=n=>440*Math.pow(2,(n-69)/12);
-const MARIMBA=[[1,1,1],[4,.35,.25],[10,.08,.08]], BELL=[[1,1,1],[2.76,.5,.6],[5.4,.25,.35],[8.9,.12,.2]];
-function tone(f,t,dur,vol,parts){
-  for(const [mul,amp,dec] of parts){
-    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*mul;
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*amp,t+.008);
-    g.gain.exponentialRampToValueAtTime(.0001,t+dur*dec);
-    o.connect(g).connect(sfxBus);o.start(t);o.stop(t+dur*dec+.05);
-  }
-}
-function fx(fn){if(!$('sound').checked||!audio())return;ac.resume&&ac.resume();fn(ac.currentTime)}
-const sfx={
-  tap:()=>fx(t=>tone(hz(84),t,.15,.14,MARIMBA)),
-  pick:()=>fx(t=>tone(hz(79),t,.2,.18,MARIMBA)),
-  yay:big=>fx(t=>{music.duck();
-    [72,76,79,84].forEach((n,i)=>tone(hz(n),t+i*.09,.6,.32,MARIMBA));
-    tone(hz(96),t+.4,1.4,.12,BELL);tone(hz(91),t+.48,1.4,.1,BELL);
-    if(big)[79,84,88,91].forEach((n,i)=>tone(hz(n),t+.7+i*.08,.8,.26,MARIMBA))}),
-  good:()=>fx(t=>{tone(hz(76),t,.4,.25,MARIMBA);tone(hz(83),t+.08,.5,.22,MARIMBA)}),
-  oops:()=>fx(t=>{music.duck();tone(hz(67),t,.4,.22,MARIMBA);tone(hz(64),t+.16,.6,.22,MARIMBA)})
-};
+/* slots and what they're for: sounds.js in this folder */
+const sfx=LGSounds.init({game:'word-wizards',music,enabled:()=>$('sound').checked,level:.9,quiet:['crayon','wordFound'],like:{streak:'correct',prize:'streak',newLook:'correct'},builtIn:{
+  crayon:s=>s.note(79,0,.2,.18,'marimba'),
+  wordFound:s=>{s.note(76,0,.4,.25,'marimba');s.note(83,.08,.5,.22,'marimba')},
+  correct:s=>{[72,76,79,84].forEach((n,i)=>s.note(n,i*.09,.6,.32,'marimba'));s.note(96,.4,1.4,.12,'bell');s.note(91,.48,1.4,.1,'bell')},
+  streak:s=>{[72,76,79,84].forEach((n,i)=>s.note(n,i*.09,.6,.32,'marimba'));s.note(96,.4,1.4,.12,'bell');s.note(91,.48,1.4,.1,'bell');[79,84,88,91].forEach((n,i)=>s.note(n,.7+i*.08,.8,.26,'marimba'))},
+  star:null
+}});
 function say(text){
   if(!$('voice').checked||!('speechSynthesis' in window))return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.9;
@@ -493,7 +476,7 @@ function sortPick(b){
     win(round.tries===0?1:0,`<b>${rand(['Yes!','You got it!','Word wizard!','Correct!','Nice sorting!'])}</b> ${explain(o.w,o.p)}`);
   }else{
     if(round.tries===0)record(o.p,false);
-    round.tries++; streak=0; b.classList.add('wrong'); b.disabled=true; sfx.oops();
+    round.tries++; streak=0; b.classList.add('wrong'); b.disabled=true; sfx.play('wrong');
     const w=$('word'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
     $('fb').innerHTML=`<b>Not ${art(q)} ${PARTS[q].name.toLowerCase()}.</b> ${round.tries>=2?explain(o.w,o.p):hint(o.p,q)}`;
   }
@@ -559,12 +542,12 @@ function huntTap(b){
   const i=+b.dataset.i, t=r.s[i];
   if(r.found.has(i))return;
   if(t.p===r.target){
-    r.found.add(i); record(t.p,true); b.classList.add('done'); sfx.good(); updateProg();
+    r.found.add(i); record(t.p,true); b.classList.add('done'); sfx.play('wordFound'); updateProg();
     if(r.found.size===r.need){r.done=true;
       win(r.miss===0?1:0,`<b>${rand(['You found them all!','Great hunting!','Super sleuth!','Got them!'])}</b> ${r.need>1?`The ${PARTS[r.target].plural} are ${[...r.found].sort((a,b)=>a-b).map(k=>`<b class="c-${r.target}">${esc(r.s[k].w)}</b>`).join(' and ')}.`:explain(t.w,t.p,{tokens:r.s,i})}`)}
     else $('fb').innerHTML=`<b>Yes!</b> Keep looking, ${r.need-r.found.size} more to find.`;
   }else{
-    r.miss++; streak=0; sfx.oops(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    r.miss++; streak=0; sfx.play('wrong'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
     if(t.p)record(t.p,false);
     $('fb').innerHTML=t.p?`<b>That one isn't ${art(r.target)} ${PARTS[r.target].name.toLowerCase()}.</b> ${explain(t.w,t.p,{tokens:r.s,i})}`
       :`<b>"${esc(t.w)}" isn't ${art(r.target)} ${PARTS[r.target].name.toLowerCase()}.</b> It's a little helper word, like "the", "a", "and" or "in". Keep looking!`;
@@ -584,16 +567,16 @@ function colorRound(){
   $('panel').querySelectorAll('.w').forEach(b=>{const t=s[+b.dataset.i];if(!parts.includes(t.p))b.classList.add('skip');b.addEventListener('click',()=>colorTap(b))});
 }
 function setCrayon(p){
-  if(!round||round.kind!=='color')return; round.crayon=p; sfx.pick();
+  if(!round||round.kind!=='color')return; round.crayon=p; sfx.play('crayon');
   document.querySelectorAll('.crayon').forEach(c=>c.setAttribute('aria-pressed',c.dataset.c===p));
 }
 function colorTap(b){
   const r=round; if(!r||r.kind!=='color'||r.done)return;
   const parts=active(), i=+b.dataset.i, t=r.s[i];
   if(r.colored.has(i))return;
-  if(!parts.includes(t.p)){$('fb').innerHTML=t.p?`"${esc(t.w)}" is ${art(t.p)} ${PARTS[t.p].name.toLowerCase()}, but we're not coloring those yet. Leave it gray.`:`"${esc(t.w)}" is a helper word. We leave those gray.`;sfx.tap();return}
+  if(!parts.includes(t.p)){$('fb').innerHTML=t.p?`"${esc(t.w)}" is ${art(t.p)} ${PARTS[t.p].name.toLowerCase()}, but we're not coloring those yet. Leave it gray.`:`"${esc(t.w)}" is a helper word. We leave those gray.`;sfx.play('tap');return}
   if(t.p===r.crayon){
-    r.colored.add(i); if(!r.missed.has(i))record(t.p,true); b.classList.add('done'); sfx.good();
+    r.colored.add(i); if(!r.missed.has(i))record(t.p,true); b.classList.add('done'); sfx.play('wordFound');
     const todo=r.s.filter(x=>parts.includes(x.p)).length;
     $('prog').textContent=`${r.colored.size} of ${todo} colored.`;
     $('fb').innerHTML='';
@@ -601,7 +584,7 @@ function colorTap(b){
       const earned=r.miss===0?2:(r.miss===1||shared.get('lenient',false))?1:0;
       win(earned,`<b>${r.miss===0?rand(['Perfect coloring!','A perfect sentence!','Wizard level!']):'All colored!'}</b> ${r.miss===0?'No mistakes, 2 stars!':r.miss===1?'Just one oops.':''}`,true)}
   }else{
-    r.miss++; streak=0; if(!r.missed.has(i)){r.missed.add(i);record(t.p,false)} sfx.oops();
+    r.miss++; streak=0; if(!r.missed.has(i)){r.missed.add(i);record(t.p,false)} sfx.play('wrong');
     b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
     $('fb').innerHTML=`<b>Not ${art(r.crayon)} ${PARTS[r.crayon].name.toLowerCase()}!</b> ${explain(t.w,t.p,{tokens:r.s,i})} Pick the <b class="c-${t.p}">${PARTS[t.p].name}</b> crayon for it.`;
   }
@@ -612,10 +595,10 @@ function win(earned,html,isColor){
   if(earned===0&&shared.get('lenient',false)&&!isColor)earned=1;
   if(earned)streak++; else streak=0;
   let bonus=earned&&streak>0&&streak%5===0; if(bonus)earned++;
-  addStars(earned); sfx.yay(streak>=3); confetti();
+  addStars(earned); sfx.play(streak>=3?'streak':'correct'); confetti();
   const line=earned?` +${earned} star${earned>1?'s':''}${bonus?` (bonus star for ${streak} in a row!)`:''}`:' Get the next one with no oops to earn a star!';
   $('fb').innerHTML=`${html}<div style="margin-top:6px">${line}${streak>=3&&!bonus?` &middot; ${streak} in a row!`:''}</div><div class="row"><button class="btn" id="next">Next one</button></div>`;
-  $('next').addEventListener('click',()=>{sfx.tap();newRound()}); $('next').focus({preventScroll:true});
+  $('next').addEventListener('click',()=>{sfx.play('tap');newRound()}); $('next').focus({preventScroll:true});
 }
 document.addEventListener('keydown',e=>{
   if(!$('shop').hidden||e.target.matches('input,select,textarea'))return;
@@ -670,6 +653,7 @@ function updateStars(){
 function addStars(n){
   if(!n)return; stars=shared.get('stars',stars)+n; totalEarned=shared.get('total',totalEarned)+n;
   for(let i=0;i<n;i++)setTimeout(flyStar,i*250);
+  for(let i=0;i<n;i++)setTimeout(()=>sfx.play('star'),750+i*250);
   setTimeout(()=>{updateStars();const p=$('shopBtn');p.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:400})},750);
 }
 function flyStar(){
@@ -727,23 +711,23 @@ function renderShop(view){
     $('give').addEventListener('click',()=>adj(1)); $('take').addEventListener('click',()=>adj(-1));
   }
 }
-$('shopBtn').addEventListener('click',()=>{sfx.tap();openShop()});
+$('shopBtn').addEventListener('click',()=>{sfx.play('tap');openShop()});
 $('closeShop').addEventListener('click',closeShop);
 $('shop').addEventListener('click',e=>{if(e.target.id==='shop')closeShop()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shop').hidden)closeShop()});
-$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;sfx.tap();renderShop()}});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;sfx.play('tap');renderShop()}});
 $('shopBody').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.del){prizes=prizes.filter(p=>p.id!==t.dataset.del);shared.set('prizes',prizes);renderShop();return}
-  if(t.dataset.prize){const p=prizes.find(x=>x.id===t.dataset.prize);if(!p||stars<p.cost)return;sfx.tap();
+  if(t.dataset.prize){const p=prizes.find(x=>x.id===t.dataset.prize);if(!p||stars<p.cost)return;sfx.play('tap');
     renderShop(`<div class="ticket"><p style="margin:0;font-size:20px">Spend <b>${p.cost} stars</b> on</p><div class="big">${esc(p.name)}?</div><div class="row" style="justify-content:center"><button class="btn" data-yes="${esc(p.id)}">Yes, please!</button><button class="btn alt" data-back>Not yet</button></div></div>`);return}
   if(t.dataset.yes){const p=prizes.find(x=>x.id===t.dataset.yes);if(!p||stars<p.cost)return;
     stars-=p.cost;updateStars();const when=new Date().toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    history.push({name:p.name,cost:p.cost,when});shared.set('history',history);sfx.yay(true);confetti();
+    history.push({name:p.name,cost:p.cost,when});shared.set('history',history);sfx.play('prize');confetti();
     renderShop(`<div class="ticket"><p style="margin:0;font-size:20px">Prize ticket</p><div class="big">${esc(p.name)}</div><p style="font-size:20px;margin:6px 0">Show this to a grown-up!</p><p class="note" style="margin:0">${esc(when)}</p><div class="row" style="justify-content:center"><button class="btn" data-back>Done</button></div></div>`);return}
   if(t.hasAttribute('data-back')){renderShop();return}
-  if(t.dataset.buy){const th=THEMES.find(x=>x.id===t.dataset.buy);if(!th||stars<th.cost)return;stars-=th.cost;updateStars();owned.push(th.id);store.set('owned',owned);themeId=th.id;store.set('theme',themeId);applyTheme();sfx.yay(false);confetti();renderShop();return}
-  if(t.dataset.use){themeId=t.dataset.use;store.set('theme',themeId);applyTheme();sfx.tap();renderShop()}
+  if(t.dataset.buy){const th=THEMES.find(x=>x.id===t.dataset.buy);if(!th||stars<th.cost)return;stars-=th.cost;updateStars();owned.push(th.id);store.set('owned',owned);themeId=th.id;store.set('theme',themeId);applyTheme();sfx.play('newLook');confetti();renderShop();return}
+  if(t.dataset.use){themeId=t.dataset.use;store.set('theme',themeId);applyTheme();sfx.play('tap');renderShop()}
 });
 
 /* ---------- nav ---------- */
@@ -754,7 +738,7 @@ function renderNav(){
 document.querySelector('nav').addEventListener('click',e=>{
   const m=e.target.closest('[data-mode]'),l=e.target.closest('[data-level]');
   if(m){mode=m.dataset.mode;store.set('mode',mode)}else if(l){level=+l.dataset.level;store.set('level',level)}else return;
-  sfx.tap();renderNav();newRound();
+  sfx.play('tap');renderNav();newRound();
 });
 $('sound').addEventListener('change',e=>store.set('sound',e.target.checked));
 $('voice').addEventListener('change',e=>store.set('voice',e.target.checked));

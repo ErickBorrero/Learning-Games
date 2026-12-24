@@ -75,7 +75,9 @@ button:focus-visible{outline:3px solid #2f6fe4;outline-offset:3px}
   <div class="music"><span id="musicCtl"></span></div>
 </div>
 <canvas id="confetti"></canvas>
+<script src="sounds.js"></script>
 <script src="../../shared/music.js"></script>
+<script src="../../shared/sounds.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -87,13 +89,13 @@ const WORDS=['zero','one','two','three','four','five','six','seven','eight','nin
 
 let sub=store.get('sub',false), max=store.get('max',5), jar=store.get('jar',0), round=null, counting=false;
 const music=LGMusic.init({game:'add-it-up',container:$('musicCtl'),song:'bounce',volume:.45});
-let ac=null;
-function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
-function note(f,t,d,v){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
-const hz=n=>440*Math.pow(2,(n-69)/12);
-const pop=i=>{if(audio()){ac.resume&&ac.resume();note(hz(72+i*2),ac.currentTime,.18,.15)}};
-const fanfare=()=>{if(!audio())return;music.duck();const t=ac.currentTime;[72,76,79,84].forEach((n,i)=>note(hz(n),t+i*.1,.5,.22))};
-const oops=()=>{if(!audio())return;music.duck();const t=ac.currentTime;note(hz(67),t,.3,.15);note(hz(64),t+.15,.4,.15)};
+/* slots and what they're for: sounds.js in this folder */
+const sfx=LGSounds.init({game:'add-it-up',music,quiet:['takeAway'],like:{takeAway:'count'},builtIn:{
+  count:(s,o)=>s.note(72+o.step,0,.18,.15),
+  correct:s=>[72,76,79,84].forEach((n,i)=>s.note(n,i*.1,.5,.22)),
+  wrong:s=>{s.note(67,0,.3,.15);s.note(64,.15,.4,.15)},
+  star:null,tap:null
+}});
 let voice=null;
 function say(text,cb){
   if(!('speechSynthesis' in window)){cb&&setTimeout(cb,700);return}
@@ -133,13 +135,13 @@ function newRound(){
 }
 /* tapping pictures: adding = count every picture; taking away = first tap the ones that go away */
 $('eq').addEventListener('click',e=>{
-  const it=e.target.closest('.it');if(!it||counting||round.done)return;audio();
+  const it=e.target.closest('.it');if(!it||counting||round.done)return;
   if(sub&&round.removed.size<round.b&&!it.classList.contains('gone')){
-    it.classList.add('gone');round.removed.add(+it.dataset.i);pop(round.removed.size);sayNow(String(round.removed.size)+(round.removed.size===round.b?'. Gone!':''));
+    it.classList.add('gone');round.removed.add(+it.dataset.i);sfx.play('takeAway',{step:round.removed.size*2});sayNow(String(round.removed.size)+(round.removed.size===round.b?'. Gone!':''));
     if(round.removed.size===round.b)setTimeout(()=>sayNow('Now count what is left.'),900);return;
   }
   if(it.classList.contains('counted')||it.classList.contains('gone'))return;
-  round.count++;it.dataset.n=round.count;it.classList.add('counted','hop');pop(round.count);sayNow(WORDS[round.count]);
+  round.count++;it.dataset.n=round.count;it.classList.add('counted','hop');sfx.play('count',{step:round.count*2});sayNow(WORDS[round.count]);
   setTimeout(()=>it.classList.remove('hop'),400);
 });
 function countAll(then){
@@ -150,25 +152,25 @@ function countAll(then){
   round.count=0;let i=0;
   const step=()=>{
     if(i>=items.length){counting=false;then&&then();return}
-    const x=items[i++];round.count=i;x.dataset.n=i;x.classList.add('counted','hop');pop(i);setTimeout(()=>x.classList.remove('hop'),400);
+    const x=items[i++];round.count=i;x.dataset.n=i;x.classList.add('counted','hop');sfx.play('count',{step:i*2});setTimeout(()=>x.classList.remove('hop'),400);
     say(WORDS[i],()=>setTimeout(step,120));
   };
   try{speechSynthesis.cancel()}catch(e){}
   if(sub)say(`Take away ${WORDS[round.b]}. Now count what is left.`,step);else step();
 }
 $('ans').addEventListener('click',e=>{
-  const b=e.target.closest('[data-n]');if(!b||round.done||counting||b.disabled)return;audio();
+  const b=e.target.closest('[data-n]');if(!b||round.done||counting||b.disabled)return;
   const n=+b.dataset.n;
   if(n===round.ans){
-    round.done=true;b.classList.add('right');$('qm').textContent=n;$('qm').classList.add('done');fanfare();confetti();
-    jar++;store.set('jar',jar);$('jar').textContent=jar;
+    round.done=true;b.classList.add('right');$('qm').textContent=n;$('qm').classList.add('done');sfx.play('correct');confetti();
+    jar++;store.set('jar',jar);$('jar').textContent=jar;setTimeout(()=>sfx.play('star'),750);
     const [,one,many]=round.thing;
     const line=sub?`${WORDS[round.a]} take away ${WORDS[round.b]} is ${WORDS[n]}!`:`${WORDS[round.a]} plus ${WORDS[round.b]} is ${WORDS[n]}!`;
     try{speechSynthesis.cancel()}catch(e){}
     say(rand(['Yes!','You did it!','Great job!','Hooray!'])+' '+line);
     $('next').animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:600,iterations:2});
   }else{
-    round.tries++;b.classList.add('wrong');b.disabled=true;oops();b.classList.add('shake');
+    round.tries++;b.classList.add('wrong');b.disabled=true;sfx.play('wrong');b.classList.add('shake');
     try{speechSynthesis.cancel()}catch(e){}
     say(`Not ${WORDS[n]}. Let's count together!`,()=>countAll(()=>say(`${WORDS[round.ans]}! Tap ${WORDS[round.ans]}.`)));
   }
@@ -178,6 +180,7 @@ $('hear').addEventListener('click',()=>sayNow(question()));
 $('next').addEventListener('click',newRound);
 $('opBtn').addEventListener('click',()=>{sub=!sub;store.set('sub',sub);paintBtns();newRound()});
 $('lvlBtn').addEventListener('click',()=>{max=max===5?10:5;store.set('max',max);paintBtns();newRound()});
+for(const id of ['countBtn','hear','next','opBtn','lvlBtn'])$(id).addEventListener('click',()=>sfx.play('tap'));
 function paintBtns(){$('opBtn').textContent=sub?'−':'+';$('opBtn').setAttribute('aria-pressed',sub);$('lvlBtn').textContent='to '+max}
 
 const cv=$('confetti'),cx=cv.getContext('2d');let bits=[],raf=0;const COLS=['#e5484d','#2f6fe4','#1a9a5c','#9b51e0','#e07b00','#ffb400'];

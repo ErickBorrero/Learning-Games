@@ -80,7 +80,9 @@ main{max-width:1100px;margin:auto;padding:8px 16px 32px}
     </div>
   </section>
 </main>
+<script src="sounds.js"></script>
 <script src="../../shared/music.js"></script>
+<script src="../../shared/sounds.js"></script>
 <script src="../../shared/stars.js"></script>
 <script>
 {
@@ -193,16 +195,17 @@ function mc(ans,wrong,labels={}){
 let skill=store.get('skill','learn'), stats=store.get('stats',{}), streak=0, best=store.get('best',0), round=null;
 $('typeMode').checked=store.get('type',false);$('sound').checked=store.get('sound',true);
 const music=LGMusic.init({game:'radical-rush',container:$('musicCtl'),song:'arcade',volume:.45});
-const stars=LGStars.mount($('starSlot'),{kid:'ailani',grownUps:()=>`<h3 style="margin-top:0">Ailani's radicals progress</h3>${statRows()}`});
+/* slots and what they're for: sounds.js in this folder */
+const sfx=LGSounds.init({game:'radical-rush',music,enabled:()=>$('sound').checked,like:{streak:'correct'},builtIn:{
+  tap:s=>s.note(90,0,.05,.02,'square'),
+  correct:s=>{s.note(76,0,.12,.04,'square');s.note(83,.07,.18,.04,'square');s.note(88,.14,.22,.04,'square')},
+  wrong:s=>s.note(55,0,.25,.04,'square'),
+  star:null
+}});
+const stars=LGStars.mount($('starSlot'),{kid:'ailani',sfx,grownUps:()=>`<h3 style="margin-top:0">Ailani's radicals progress</h3>${statRows()}`});
 function record(k,ok){const s=stats[k]||[0,0];s[1]++;if(ok)s[0]++;stats[k]=s;store.set('stats',stats)}
 const pct=k=>{const s=stats[k];return s&&s[1]?Math.round(s[0]/s[1]*100):null};
 function statRows(){return ORDER.map(k=>{const s=stats[k]||[0,0],p=pct(k);return `<div class="stat"><b>${SKILLS[k].name}</b><span class="bar"><i style="width:${p||0}%"></i></span><span>${s[1]?`${s[0]}/${s[1]} (${p}%)`:'not yet'}</span></div>`}).join('')}
-let ac=null;
-function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
-function note(f,t,d,v){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
-const hz=n=>440*Math.pow(2,(n-69)/12);
-function fx(fn){if(!$('sound').checked||!audio())return;ac.resume&&ac.resume();fn(ac.currentTime)}
-const sfx={good:()=>fx(t=>{music.duck();note(hz(76),t,.12,.04);note(hz(83),t+.07,.18,.04);note(hz(88),t+.14,.22,.04)}),bad:()=>fx(t=>{music.duck();note(hz(55),t,.25,.04)}),tap:()=>fx(t=>note(hz(90),t,.05,.02))};
 
 function learn(){
   $('panel').innerHTML=`<div class="learn"><p class="prompt" style="font-size:20px;color:var(--ink)"><b>Radicals in 6 rules</b></p>
@@ -238,7 +241,7 @@ function finish(ok){
   if(r.first){record(r.key,ok);if(ok){streak++;if(streak>best){best=streak;store.set('best',best)}}else streak=0}
 }
 function win(){
-  const r=round;r.done=true;sfx.good();
+  const r=round;r.done=true;sfx.play(r.first&&streak&&streak%10===0?'streak':'correct');
   let earned=r.first||stars.lenient()?1:0;if(r.first&&r.typing)earned++;if(r.first&&streak%10===0&&streak)earned++;stars.add(earned);
   $('fb').innerHTML=`<b>${r.first?rand(['Correct.','Nice.','Yes.','Clean.']):'Got it.'}</b>${earned?` +${earned} star${earned>1?'s':''}`:''}${streak>=3?` · ${streak} in a row`:''}<div class="work">${r.p.work}</div><div class="row"><button class="btn" id="next">Next <small style="opacity:.75">Enter</small></button></div>`;
   $('next').addEventListener('click',newRound);$('next').focus({preventScroll:true});
@@ -247,7 +250,7 @@ function pick(i){
   const r=round;if(!r||r.done)return;const o=r.p.opts[i],b=document.querySelectorAll('.opt')[i];if(!o||b.disabled)return;
   finish(o.ok);
   if(o.ok){b.classList.add('right');win()}
-  else{r.first=false;b.classList.add('wrong');b.disabled=true;sfx.bad();$('fb').innerHTML=`<b>Not quite.</b> ${o.why||'Try again.'}`}
+  else{r.first=false;b.classList.add('wrong');b.disabled=true;sfx.play('wrong');$('fb').innerHTML=`<b>Not quite.</b> ${o.why||'Try again.'}`}
 }
 function checkTyped(){
   const r=round;if(r.done)return;const t=r.p.typed;
@@ -256,7 +259,7 @@ function checkTyped(){
   const ok=c===t.c&&rr===t.r;
   finish(ok);
   if(ok)return win();
-  r.first=false;sfx.bad();const f=$('tf');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');
+  r.first=false;sfx.play('wrong');const f=$('tf');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');
   let why='Not quite.';
   if(!isNaN(rr)&&c*Math.sqrt(rr)===t.c*Math.sqrt(t.r)&&t.idx!==3)why=`That's equal, but not fully simplified: ${R(1,rr)} still has a perfect square inside.`;
   else if(!isNaN(rr)&&rr!==t.r)why='Check what\'s left inside the radical.';
@@ -269,7 +272,7 @@ function renderNav(){
   const chips=[['learn','How it works'],...ORDER.map(k=>[k,SKILLS[k].name]),['mixed','Mixed review'],['progress','My progress']];
   $('skills').innerHTML=chips.map(([k,n])=>{const p=SKILLS[k]?pct(k):null;return `<button class="chip" data-s="${k}" aria-pressed="${k===skill}">${n}${p!=null?`<small>${p}%</small>`:''}</button>`}).join('');
 }
-$('skills').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;skill=b.dataset.s;store.set('skill',skill);sfx.tap();renderNav();newRound()});
+$('skills').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;skill=b.dataset.s;store.set('skill',skill);sfx.play('tap');renderNav();newRound()});
 document.addEventListener('keydown',e=>{
   if(document.querySelector('.lgs-ov:not([hidden])'))return;
   if(e.key==='Enter'&&round&&round.done&&$('next')&&!e.target.matches('input')){e.preventDefault();$('next').click();return}
