@@ -5,6 +5,7 @@
    Use:
      <script src="../../shared/stars.js"></script>
      const stars = LGStars.mount(document.getElementById('starSlot'), {kid:'riley', grownUps: () => '<h3>Extra html</h3>'});
+     // sfx: what LGSounds.init returned, if the game has it: plays the star and prize slots
      stars.add(1);            // give stars (flies a star to the counter)
      stars.lenient()          // grown-up setting: give a star even after a mistake
 */
@@ -86,7 +87,7 @@ function onClick(e){
     return render(`<div class="lgs-ticket"><p style="margin:0;font-size:20px">Spend <b>${p.cost} stars</b> on</p><div class="b">${esc(p.name)}?</div><div class="lgs-row" style="justify-content:center"><button class="lgs-big" data-yes="${esc(p.id)}">Yes, please!</button><button class="lgs-alt" data-back>Not yet</button></div></div>`); }
   if (t.dataset.yes) { const p = prizes.find(x => x.id === t.dataset.yes); if (!p || stars < p.cost) return; stars -= p.cost;
     const when = new Date().toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
-    history.push({name: p.name, cost: p.cost, when}); set('history', history); opts.onPrize && opts.onPrize();
+    history.push({name: p.name, cost: p.cost, when}); set('history', history); opts.sfx && opts.sfx.play('prize'); opts.onPrize && opts.onPrize();
     return render(`<div class="lgs-ticket"><p style="margin:0;font-size:20px">Prize ticket</p><div class="b">${esc(p.name)}</div><p style="font-size:20px;margin:6px 0">Show this to a grown-up!</p><p class="lgs-note" style="margin:0">${esc(when)}</p><div class="lgs-row" style="justify-content:center"><button class="lgs-big" data-back>Done</button></div></div>`); }
   if (t.hasAttribute('data-back')) render();
 }
@@ -117,7 +118,7 @@ window.LGStars = {
     addEventListener('focus', () => { reload(); show(); });
     show();
     return {
-      add(n){ if (!n) return; reload(); stars += n; total += n; for (let i = 0; i < n; i++) setTimeout(fly, i*250); setTimeout(() => { show(); btn.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}], {duration:400}); }, 750); },
+      add(n){ if (!n) return; reload(); stars += n; total += n; for (let i = 0; i < n; i++) { setTimeout(fly, i*250); if (opts.sfx) setTimeout(() => opts.sfx.play('star'), 750 + i*250); } setTimeout(() => { show(); btn.animate([{transform:'scale(1)'},{transform:'scale(1.1)'},{transform:'scale(1)'}], {duration:400}); }, 750); },
       lenient: () => get('lenient', false),
       get count(){ return stars; }
     };

@@ -1,12 +1,15 @@
 /* Shared background music for every learning game.
    - Built-in songs are made live in the browser (no files needed).
-   - Add your own: drop an mp3 in /sounds/music/ and list it in /shared/music.json.
+   - Add your own: drop an mp3 in /sounds/music/ and list it in /shared/music.json:
+       {"name":"Calm Piano", "file":"sounds/music/calm-piano.mp3", "group":"Lo-fi", "volume":0.6}
+     group (a heading in the menu) and volume are optional. End the file with #t=START,END to loop just that part.
+   - One game's own song: fill the music slot in that game's sounds.js. It becomes that game's starting song.
    - Each game remembers its own song and volume on this computer.
 
    Use in a game:
      <script src="../../shared/music.js"></script>
      const music = LGMusic.init({game:'word-wizards', container: el, song:'musicbox'});
-     music.duck();   // dip the music while a sound effect plays
+     music.duck();   // dip the music while a sound effect plays; music.duck(4) dips it for 4 seconds
 */
 (function(){
 const SONGS = {};
@@ -126,7 +129,24 @@ function schedule(){
 
 /* ---------- the player ---------- */
 let tracks = [];              // mp3 songs from music.json
-let audioEl = null, state = null, unlocked = false, playing = false, duckT = 0;
+let ownSong = null;           // the music slot in the game's sounds.js
+let audioEl = null, fileGain = null, range = [0, 0], duckT = 0;
+let state = null, unlocked = false, playing = false;
+const allTracks = () => ownSong ? [ownSong].concat(tracks) : tracks;
+const track = () => allTracks().find(t => 'file:' + t.file === state.song);
+const fileLevel = () => { const t = track(); return Math.min(1, state.vol * (t && t.volume != null ? t.volume : .6)); };
+function fileVolume(v, secs){   // through Web Audio when we can: iPhones ignore the volume of an <audio> tag
+  if (fileGain) { fileGain.gain.cancelScheduledValues(ac.currentTime); fileGain.gain.setTargetAtTime(v, ac.currentTime, secs || .05); }
+  else if (audioEl) audioEl.volume = v;
+}
+function makeAudioEl(){
+  audioEl = new Audio(); audioEl.preload = 'auto';
+  if (location.protocol !== 'file:' && audio()) { try { fileGain = ac.createGain(); fileGain.gain.value = 0; ac.createMediaElementSource(audioEl).connect(fileGain).connect(ac.destination); } catch (e) { fileGain = null; } }
+  // loop, or loop just the #t=START,END part
+  const again = () => { audioEl.currentTime = range[0]; audioEl.play().catch(() => {}); };
+  audioEl.addEventListener('ended', again);
+  audioEl.addEventListener('timeupdate', () => { if (range[1] > range[0] && audioEl.currentTime >= range[1]) again(); });
+}
 const KEY = g => 'lg-music-' + g;
 const load = (g, d) => { try { return JSON.parse(localStorage.getItem(KEY(g))) || d; } catch (e) { return d; } };
 const save = (g, v) => { try { localStorage.setItem(KEY(g), JSON.stringify(v)); } catch (e) {} };
@@ -143,12 +163,16 @@ function play(){
   const id = state.song;
   if (id.startsWith('file:')) {
     if (timer) { clearInterval(timer); timer = 0; if (ac) out.gain.setTargetAtTime(0, ac.currentTime, .1); }
-    const tr = tracks.find(x => 'file:' + x.file === id); if (!tr) return;
-    const src = new URL(tr.file, ROOT).href;
-    if (!audioEl) { audioEl = new Audio(); audioEl.loop = true; }
-    if (audioEl.src !== src) audioEl.src = src;
-    audioEl.volume = Math.min(1, state.vol * (tr.volume || .6));
-    audioEl.play().catch(() => {}); playing = true; song = null; return;
+    song = null;
+    const tr = track(); if (!tr) return;          // music.json is still loading: init plays it once it's here
+    if (!audioEl) makeAudioEl();
+    if (ac && ac.state !== 'running') ac.resume();
+    const [path, frag = ''] = tr.file.split('#'), m = /t=([\d.]*)(?:,([\d.]+))?/.exec(frag), src = new URL(path, ROOT).href;
+    range = [m && +m[1] || 0, m && +m[2] || 0];
+    audioEl.loop = !m;
+    if (audioEl.src !== src) { audioEl.src = src; audioEl.currentTime = range[0]; }
+    fileVolume(fileLevel(), .3);
+    audioEl.play().catch(() => {}); playing = true; return;
   }
   if (audioEl) audioEl.pause();
   const s = SONGS[id] || SONGS.bounce;
@@ -158,24 +182,29 @@ function play(){
   playing = true;
 }
 function setVolume(){
-  if (audioEl && state.song.startsWith('file:')) { const tr = tracks.find(x => 'file:' + x.file === state.song); audioEl.volume = Math.min(1, state.vol * ((tr && tr.volume) || .6)); }
-  if (ac && timer) out.gain.setTargetAtTime(level() * .9, ac.currentTime, .05);
+  if (state.song.startsWith('file:')) fileVolume(fileLevel());
+  else if (ac && timer) { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(level() * .9, ac.currentTime, .05); }
 }
-function duck(){
+function duck(secs = 1.1){
   if (!playing) return;
-  if (ac && timer) { const t = ac.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(level() * .3, t, .03); out.gain.setTargetAtTime(level() * .9, t + 1.1, .4); }
-  if (audioEl && !audioEl.paused) { const v = audioEl.volume; audioEl.volume = v * .35; clearTimeout(duckT); duckT = setTimeout(setVolume, 1100); }
+  if (ac && timer) { const t = ac.currentTime; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(level() * .3, t, .03); out.gain.setTargetAtTime(level() * .9, t + secs, .4); }
+  if (audioEl && !audioEl.paused) { fileVolume(fileLevel() * .35, .03); clearTimeout(duckT); duckT = setTimeout(() => fileVolume(fileLevel(), .4), secs * 1000); }
 }
 
 const CSS = `.lgm{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
-.lgm select{font:inherit;font-size:15px;color:inherit;background:transparent;border:2px solid currentColor;border-radius:10px;padding:2px 6px;min-height:34px;opacity:.9}
-.lgm select option{color:#2b2140;background:#fff}
+.lgm select{font:inherit;font-size:15px;color:inherit;background:transparent;border:2px solid currentColor;border-radius:10px;padding:2px 6px;min-height:34px;max-width:min(240px,60vw);opacity:.9}
+.lgm select option,.lgm select optgroup{color:#2b2140;background:#fff}
 .lgm input[type=range]{width:90px;accent-color:#2f6fe4}`;
 
 function render(container, game){
   if (!document.getElementById('lgm-css')) { const st = document.createElement('style'); st.id = 'lgm-css'; st.textContent = CSS; document.head.appendChild(st); }
-  const opts = [['off', 'No music']].concat(Object.keys(SONGS).map(k => [k, SONGS[k].name]), tracks.map(t => ['file:' + t.file, t.name]));
-  container.innerHTML = `<span class="lgm"><label>Music <select aria-label="Choose music">${opts.map(([v, n]) => `<option value="${v}"${v === state.song ? ' selected' : ''}>${n.replace(/</g, '&lt;')}</option>`).join('')}</select></label>
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const opt = (v, n) => `<option value="${esc(v)}"${v === state.song ? ' selected' : ''}>${esc(n)}</option>`;
+  const groups = {};
+  allTracks().forEach(t => { const g = t.group || 'More songs'; (groups[g] = groups[g] || []).push(opt('file:' + t.file, t.name)); });
+  const list = opt('off', 'No music') + `<optgroup label="Built-in">${Object.keys(SONGS).map(k => opt(k, SONGS[k].name)).join('')}</optgroup>`
+    + Object.keys(groups).map(g => `<optgroup label="${esc(g)}">${groups[g].join('')}</optgroup>`).join('');
+  container.innerHTML = `<span class="lgm"><label>Music <select aria-label="Choose music">${list}</select></label>
     <input type="range" min="0" max="1" step="0.05" value="${state.vol}" aria-label="Music volume"${state.song === 'off' ? ' hidden' : ''}></span>`;
   const sel = container.querySelector('select'), vol = container.querySelector('input');
   sel.addEventListener('change', () => { state.song = sel.value; save(game, state); vol.hidden = state.song === 'off'; unlocked = true; stopAll(); play(); });
@@ -185,15 +214,24 @@ function render(container, game){
 window.LGMusic = {
   songs: SONGS,
   init({game, container, song = 'bounce', volume = .7}){
-    state = load(game, {song, vol: volume});
-    if (state.song !== 'off' && !state.song.startsWith('file:') && !SONGS[state.song]) state.song = song;
+    const slot = (window.GAME_SOUNDS || {}).music, own = typeof slot === 'string' ? {file: slot} : slot;
+    if (own && own.file) ownSong = {name: own.name || "This game's song", group: 'This game', volume: own.volume, file: own.file[0] === '/' ? own.file.slice(1) : 'games/' + game + '/sounds/' + own.file};
+    const first = ownSong ? 'file:' + ownSong.file : song;
+    state = load(game, {song: first, vol: volume});
+    if (state.song !== 'off' && !state.song.startsWith('file:') && !SONGS[state.song]) state.song = first;
     if (container) render(container, game);
     fetch(new URL('shared/music.json', ROOT).href).then(r => r.ok ? r.json() : []).then(list => {
       tracks = Array.isArray(list) ? list.filter(t => t && t.file && t.name) : [];
+      if (state.song.startsWith('file:') && !track()) state.song = first;     // a song that was taken off the list
       if (container && tracks.length) render(container, game);
+      if (unlocked && !document.hidden) play();
     }).catch(() => {});
-    const start = () => { if (!unlocked) { unlocked = true; play(); } };
-    document.addEventListener('pointerdown', start); document.addEventListener('keydown', start);
+    // Phones only allow sound once a tap has finished, so keep trying on each tap until it's really playing
+    const start = () => {
+      const stuck = state.song !== 'off' && (state.song.startsWith('file:') ? !audioEl || audioEl.paused || (fileGain && ac.state !== 'running') : !ac || ac.state !== 'running');
+      if (!unlocked || stuck) { unlocked = true; play(); }
+    };
+    for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(ev, start);
     document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); else if (unlocked) play(); });
     return {duck, play, stop: stopAll, get song(){ return state.song; }};
   }

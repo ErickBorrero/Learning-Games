@@ -88,7 +88,9 @@ main{max-width:1100px;margin:auto;padding:8px 16px 32px}
   </section>
 </main>
 <canvas id="confetti"></canvas>
+<script src="sounds.js"></script>
 <script src="../../shared/music.js"></script>
+<script src="../../shared/sounds.js"></script>
 <script src="../../shared/stars.js"></script>
 <script>
 {
@@ -137,18 +139,15 @@ const lv=()=>LEVELS.find(l=>l.id===level)||LEVELS[0];
 $('vals').checked=store.get('vals',true); $('sound').checked=store.get('sound',true);
 
 const music=LGMusic.init({game:'coin-count',container:$('musicCtl'),song:'island'});
-const stars=LGStars.mount($('starSlot'),{kid:'riley'});
-let ac=null;
-function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
-function note(f,t,d,v,type){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
-const hz=n=>440*Math.pow(2,(n-69)/12);
-function fx(fn){if(!$('sound').checked||!audio())return;ac.resume&&ac.resume();fn(ac.currentTime)}
-const sfx={
-  clink:()=>fx(t=>{note(hz(96+ri(0,4)),t,.18,.12);note(hz(103),t+.03,.12,.06)}),
-  tap:()=>fx(t=>note(hz(84),t,.12,.1)),
-  yay:()=>fx(t=>{music.duck();[72,76,79,84].forEach((n,i)=>note(hz(n),t+i*.09,.5,.22));[96,100,103].forEach((n,i)=>note(hz(n),t+.4+i*.06,.25,.08))}),
-  oops:()=>fx(t=>{music.duck();note(hz(67),t,.35,.18);note(hz(64),t+.16,.5,.18)})
-};
+/* slots and what they're for: sounds.js in this folder */
+const sfx=LGSounds.init({game:'coin-count',music,enabled:()=>$('sound').checked,quiet:['coin'],like:{streak:'correct',fewestCoins:'correct'},builtIn:{
+  tap:s=>s.note(84,0,.12,.1),
+  coin:s=>{s.note(96+ri(0,4),0,.18,.12);s.note(103,.03,.12,.06)},
+  correct:s=>{[72,76,79,84].forEach((n,i)=>s.note(n,i*.09,.5,.22));[96,100,103].forEach((n,i)=>s.note(n,.4+i*.06,.25,.08))},
+  star:null,
+  wrong:s=>{s.note(67,0,.35,.18);s.note(64,.16,.5,.18)}
+}});
+const stars=LGStars.mount($('starSlot'),{kid:'riley',sfx});
 
 /* ---------- counting help: biggest first, then count on ---------- */
 function countSteps(list){
@@ -203,7 +202,7 @@ function countPick(b){
   const r=round;if(r.done)return;
   const v=+b.dataset.v,t=total(r.list);
   if(v===t){r.done=true;b.classList.add('right');win(r.tries===0?1:0,`<b>${rand(['Yes!','You got it!','Money master!','Correct!'])}</b> It's ${fmt(t)} (${words(t)}). Here's how to count it:${countSteps(r.list)}`)}
-  else{r.tries++;streak=0;b.classList.add('wrong');b.disabled=true;sfx.oops();
+  else{r.tries++;streak=0;b.classList.add('wrong');b.disabled=true;sfx.play('wrong');
     const swap=r.list.reduce((s,k)=>s+(k==='n'?10:k==='d'?5:MONEY[k].v),0);
     let why=v===r.list.length&&level<3?`That's how many coins there are, not how much money. Each coin has its own value.`
       :v===swap?`Careful, the nickel and dime got mixed up! The <b>dime</b> is the small one, worth 10¢. The <b>nickel</b> is bigger, worth 5¢.`
@@ -222,8 +221,8 @@ function makeRound(){
     <div class="total" id="tot"></div>
     <div class="row"><button class="btn" id="check">Check</button><button class="btn alt" id="clear">Empty it</button>
       <label style="display:flex;gap:6px;align-items:center;font-size:16px;color:var(--soft)"><input type="checkbox" id="showTot" ${showTotal?'checked':''} style="width:20px;height:20px"> Show my total</label></div>`;
-  $('bank').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||round.done)return;round.purse.push(b.dataset.k);sfx.clink();drawPurse()});
-  $('purse').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||round.done)return;round.purse.splice(+b.dataset.i,1);sfx.tap();drawPurse()});
+  $('bank').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||round.done)return;round.purse.push(b.dataset.k);sfx.play('coin');drawPurse()});
+  $('purse').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||round.done)return;round.purse.splice(+b.dataset.i,1);sfx.play('tap');drawPurse()});
   $('check').addEventListener('click',makeCheck);
   $('clear').addEventListener('click',()=>{round.purse=[];drawPurse()});
   $('showTot').addEventListener('change',e=>{store.set('showTotal',e.target.checked);drawPurse()});
@@ -239,9 +238,9 @@ function makeCheck(){
   const r=round;if(r.done)return;const have=total(r.purse);
   if(have===r.t){
     r.done=true;const best=fewest(r.t,lv().kinds);const fewestBonus=r.purse.length===best.length;
-    win((r.tries===0?1:0)+(fewestBonus&&r.tries===0?1:0),`<b>${rand(['Perfect!','You made it!','Exactly right!'])}</b> ${fmt(r.t)}.${fewestBonus?' And you used the fewest coins possible, bonus star!':` Can you do it with fewer coins next time? The fewest is ${best.length}:`}${fewestBonus?'':countSteps(best)}`);
+    win((r.tries===0?1:0)+(fewestBonus&&r.tries===0?1:0),`<b>${rand(['Perfect!','You made it!','Exactly right!'])}</b> ${fmt(r.t)}.${fewestBonus?' And you used the fewest coins possible, bonus star!':` Can you do it with fewer coins next time? The fewest is ${best.length}:`}${fewestBonus?'':countSteps(best)}`,fewestBonus);
   }else{
-    r.tries++;streak=0;sfx.oops();$('purse').classList.remove('shake');void $('purse').offsetWidth;$('purse').classList.add('shake');
+    r.tries++;streak=0;sfx.play('wrong');$('purse').classList.remove('shake');void $('purse').offsetWidth;$('purse').classList.add('shake');
     $('fb').innerHTML=have<r.t?`<b>Not enough yet.</b> You have ${fmt(have)}. You need ${fmt(r.t-have)} more.`:`<b>That's too much.</b> You have ${fmt(have)}. Take out ${fmt(have-r.t)}.`;
     if(r.tries>=3)$('fb').innerHTML+=`<div style="margin-top:6px">Hint: start with the biggest coins that fit.</div>`;
   }
@@ -280,16 +279,16 @@ function shopPick(b){
   const steps=countUp(r.price,r.paid);let run=r.price;
   const how=`<div class="steps"><span class="step" style="padding-left:10px">${fmt(r.price)}</span>${steps.map(k=>{run+=MONEY[k].v;return `<span class="arrow">&rarr;</span><span class="step">${art(k,.42)}${fmt(run)}</span>`}).join('')}</div>`;
   if(v===r.change){r.done=true;b.classList.add('right');win(r.tries===0?1:0,`<b>${rand(['Right!','Great shopping!','You got it!'])}</b> Your change is ${fmt(r.change)}. Cashiers count up from the price to what you paid:${how}`)}
-  else{r.tries++;streak=0;b.classList.add('wrong');b.disabled=true;sfx.oops();
+  else{r.tries++;streak=0;b.classList.add('wrong');b.disabled=true;sfx.play('wrong');
     $('fb').innerHTML=`<b>Not quite.</b> Try counting up from ${fmt(r.price)} to ${fmt(r.paid)}.${r.tries>=2?how:''}`}
 }
 
-function win(earned,html){
+function win(earned,html,fewest){
   if(earned===0&&stars.lenient())earned=1;
   streak=earned?streak+1:0;const bonus=earned&&streak%5===0;if(bonus)earned++;
-  stars.add(earned);sfx.yay();confetti();
+  stars.add(earned);sfx.play(bonus?'streak':fewest?'fewestCoins':'correct');confetti();
   $('fb').innerHTML=`${html}<div style="margin-top:6px">${earned?`+${earned} star${earned>1?'s':''}${bonus?` (bonus for ${streak} in a row!)`:''}`:'Get the next one on the first try for a star!'}</div><div class="row"><button class="btn" id="next">Next one</button></div>`;
-  $('next').addEventListener('click',()=>{sfx.tap();newRound()});$('next').focus({preventScroll:true});
+  $('next').addEventListener('click',()=>{sfx.play('tap');newRound()});$('next').focus({preventScroll:true});
 }
 
 /* ---------- confetti ---------- */
@@ -307,7 +306,7 @@ function renderNav(){
   $('levels').innerHTML=LEVELS.map(l=>`<button class="chip" data-level="${l.id}" aria-pressed="${l.id===level}">${l.id}. ${l.name}</button>`).join('');
 }
 document.querySelector('nav').addEventListener('click',e=>{const m=e.target.closest('[data-mode]'),l=e.target.closest('[data-level]');
-  if(m){mode=m.dataset.mode;store.set('mode',mode)}else if(l){level=+l.dataset.level;store.set('level',level)}else return;sfx.tap();renderNav();newRound()});
+  if(m){mode=m.dataset.mode;store.set('mode',mode)}else if(l){level=+l.dataset.level;store.set('level',level)}else return;sfx.play('tap');renderNav();newRound()});
 $('vals').addEventListener('change',e=>{store.set('vals',e.target.checked);if(round&&!round.done&&round.kind==='count'){document.querySelectorAll('.tray .c').forEach((s,i)=>s.innerHTML=art(round.list[i]))}else if(round&&round.kind==='make'){document.querySelectorAll('#bank [data-k]').forEach(b=>b.innerHTML=art(b.dataset.k,.85)+`<small>${MONEY[b.dataset.k].name}</small>`);drawPurse()}else newRound()});
 $('sound').addEventListener('change',e=>store.set('sound',e.target.checked));
 renderNav();newRound();
