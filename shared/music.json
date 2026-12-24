@@ -1,1 +1,10 @@
-[]
+[
+  {"name": "Sugar and Coffee", "file": "sounds/music/sugar-and-coffee.mp3", "group": "Lo-fi"},
+  {"name": "Aeroplane", "file": "sounds/music/aeroplane.mp3", "group": "Lo-fi"},
+  {"name": "Softly", "file": "sounds/music/softly.mp3", "group": "Lo-fi"},
+  {"name": "Sweet You", "file": "sounds/music/sweet-you.mp3", "group": "Lo-fi"},
+  {"name": "Go to the Picnic", "file": "sounds/music/go-to-the-picnic.mp3", "group": "Happy"},
+  {"name": "Ice Cream with You", "file": "sounds/music/ice-cream-with-you.mp3", "group": "Happy"},
+  {"name": "Yippee!", "file": "sounds/music/yippee.mp3", "group": "Happy"},
+  {"name": "All Jumpy for You", "file": "sounds/music/all-jumpy-for-you.mp3", "group": "Happy"}
+]

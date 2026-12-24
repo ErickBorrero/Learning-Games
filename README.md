@@ -22,9 +22,13 @@ The home page (`index.html`) links to every game. A "Who's playing?" menu at the
 index.html                 home page with a card for each game
 games/<game>/index.html    one game, everything in one file
 shared/music.js            background music picker used by every game
-shared/music.json          list of your own mp3 songs (starts empty)
+shared/music.json          list of the mp3 songs in the Music menu
+shared/sounds.js           sound effects used by every game: named slots you can fill with your own mp3s
+games/<game>/sounds.js     that game's list of sound slots and when each one plays
+games/<game>/sounds/       put that game's own mp3 sounds here
+sounds/effects/            put mp3 sounds here that several games share
 shared/stars.js            shared star counter + prize shop (used by newer games)
-sounds/music/              put your own mp3 songs here
+sounds/music/              the mp3 songs, plus CREDITS.md (where each came from)
 netlify.toml               tells Netlify there is nothing to build
 ```
 
@@ -32,7 +36,7 @@ netlify.toml               tells Netlify there is nothing to build
 
 ## Music
 
-Every game has a **Music** menu with built-in songs (Marimba Bounce, Music Box, Steel Drum Island, Pixel Arcade, Cozy Study), a volume slider and "No music". Each game remembers its own choice.
+Every game has a **Music** menu with built-in songs (Marimba Bounce, Music Box, Steel Drum Island, Pixel Arcade, Cozy Study), four lo-fi songs, four happy ones, a volume slider and "No music". Each game remembers its own choice.
 
 To add your own song:
 
@@ -40,12 +44,26 @@ To add your own song:
 2. Add it to `shared/music.json`:
 
 ```json
-[
-  { "name": "Calm Piano", "file": "sounds/music/calm-piano.mp3", "volume": 0.6 }
-]
+{ "name": "Calm Piano", "file": "sounds/music/calm-piano.mp3", "group": "Lo-fi", "volume": 0.6 }
 ```
 
-It then shows up in the Music menu of every game. `volume` (0 to 1) is optional.
+It then shows up in the Music menu of every game. `group` is the heading it goes under, and `volume` is 0 to 1; both are optional. End the file name with `#t=10,70` to loop just seconds 10 to 70.
+
+## Your own sounds
+
+Every sound in every game is a named slot. Open `games/<game>/sounds.js` to see the list and when each one plays. To change one:
+
+1. Put the mp3 in `games/<game>/sounds/`, e.g. `games/coin-count/sounds/correct-answer.mp3`.
+2. Write its name in the slot:
+
+```js
+correct: 'correct-answer.mp3',                          // the whole file
+correct: 'correct-answer.mp3#t=2,5.5',                  // only from 2 to 5.5 seconds
+correct: {file:'correct-answer.mp3', volume:0.6},       // with its own volume
+correct: '/sounds/effects/cheer.mp3',                   // a file several games share
+```
+
+An empty slot (`''`) keeps the built-in sound. `music` is the game's own background song and `intro` plays at the first tap. Read-aloud voices use the browser's voice, not slots.
 
 ## Run it locally
 
@@ -65,5 +83,6 @@ Connect the repo to Netlify. There is no build command; the publish folder is th
 
 1. Make `games/<new-game>/index.html` (copy an existing game as a starting point).
 2. Add `<script src="../../shared/music.js"></script>` and call `LGMusic.init({game:'<new-game>', container: someElement})`.
-3. For stars, add `<script src="../../shared/stars.js"></script>` and call `LGStars.mount(slot, {kid:'riley'})` with the kid the game is for.
-4. Add a card for it on the home page, with `data-kids` set to the kids it's for.
+3. Add a `sounds.js` that lists its sound slots, and use `LGSounds` for every sound (how-to at the top of `shared/sounds.js`).
+4. For stars, add `<script src="../../shared/stars.js"></script>` and call `LGStars.mount(slot, {kid:'riley'})` with the kid the game is for.
+5. Add a card for it on the home page, with `data-kids` set to the kids it's for.
