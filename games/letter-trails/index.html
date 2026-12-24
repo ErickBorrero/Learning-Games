@@ -83,7 +83,9 @@ button:focus-visible{outline:3px solid #2f6fe4;outline-offset:3px}
 </div>
 <canvas id="confetti"></canvas>
 
+<script src="sounds.js"></script>
 <script src="../../shared/music.js"></script>
+<script src="../../shared/sounds.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -160,15 +162,15 @@ const key=()=>letter()+(upper?'U':'L');
 
 /* ---------- sound ---------- */
 const music=LGMusic.init({game:'letter-trails',container:$('musicCtl'),song:'musicbox',volume:.5});
-let ac=null;
-function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
-function note(f,t,d,v){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05);
-  const o2=ac.createOscillator(),g2=ac.createGain();o2.frequency.value=f*4;g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(v*.3,t+.008);g2.gain.exponentialRampToValueAtTime(.0001,t+d*.25);o2.connect(g2).connect(ac.destination);o2.start(t);o2.stop(t+d)}
-const hz=n=>440*Math.pow(2,(n-69)/12);
+/* slots and what they're for: sounds.js in this folder */
+const sfx=LGSounds.init({game:'letter-trails',music,quiet:['trace','sticker'],builtIn:{
+  trace:(s,o)=>s.note(72+o.step,0,.12,.05,'chime'),
+  strokeDone:s=>[72,76,79].forEach((n,i)=>s.note(n,i*.08,.35,.2,'chime')),
+  letterDone:s=>{[72,76,79,84,88].forEach((n,i)=>s.note(n,i*.1,.6,.25,'chime'));s.note(96,.55,1.2,.12,'chime')},
+  tap:null
+}});
 let lastTick=0;
-function tick(p){if(!audio())return;const t=ac.currentTime;if(t-lastTick<.07)return;lastTick=t;note(hz(72+Math.round(p*12)),t,.12,.05)}
-function chime(){if(!audio())return;music.duck();const t=ac.currentTime;[72,76,79].forEach((n,i)=>note(hz(n),t+i*.08,.35,.2))}
-function fanfare(){if(!audio())return;music.duck();const t=ac.currentTime;[72,76,79,84,88].forEach((n,i)=>note(hz(n),t+i*.1,.6,.25));note(hz(96),t+.55,1.2,.12)}
+function tick(p){const t=performance.now();if(t-lastTick<70)return;lastTick=t;sfx.play('trace',{step:Math.round(p*12)})}
 function say(text){
   if(!('speechSynthesis' in window))return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.85;u.pitch=1.1;
@@ -234,7 +236,7 @@ const TOL=17;
 function toSvg(e){const pt=pad.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(pad.getScreenCTM().inverse())}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 pad.addEventListener('pointerdown',e=>{
-  if(done)return; e.preventDefault(); audio()&&ac.resume&&ac.resume();
+  if(done)return; e.preventDefault();
   const p=toSvg(e), s=strokes[cur];
   const at=s.pts[Math.round(s.prog)];
   if(dist(p,at)<=TOL*1.4){drawing=true;pad.setPointerCapture(e.pointerId);if(s.dot){finishStroke();return}advance(p)}
@@ -252,14 +254,14 @@ function advance(p){
 }
 function finishStroke(){
   const s=strokes[cur]; s.prog=s.pts.length-1; drawing=false;
-  if(cur<strokes.length-1){cur++;chime();refresh()}
+  if(cur<strokes.length-1){cur++;sfx.play('strokeDone');refresh()}
   else{done=true;refresh();celebrate()}
 }
 function wiggle(s){const m=s.mark;m.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:400,transformOrigin:'center'})}
 
 function celebrate(){
-  fanfare(); confetti();
-  const k=key(); const first=!got[k]; got[k]=true; store.set('got',got); updateCount();
+  sfx.play('letterDone'); confetti();
+  const k=key(); if(!got[k])setTimeout(()=>sfx.play('sticker'),750); got[k]=true; store.set('got',got); updateCount();
   $('pic').classList.add('big'); $('word').classList.add('on');
   const [w]=WORDS[ABC[idx]];
   setTimeout(()=>say(`Yay! ${ABC[idx]}! ${ABC[idx]==='X'?'X is in fox.':`${ABC[idx]} is for ${w}.`}`),500);
@@ -279,6 +281,7 @@ $('caseBtn').addEventListener('click',()=>{upper=!upper;store.set('upper',upper)
 $('next').addEventListener('click',()=>go(idx+1));
 $('again').addEventListener('click',()=>{build()});
 $('hear').addEventListener('click',()=>{const [w]=WORDS[ABC[idx]];say(`${spokenLetter()}. ${ABC[idx]==='X'?'X is in fox.':`${ABC[idx]} is for ${w}.`}`)});
+for(const id of ['caseBtn','next','again','hear','boardBtn'])$(id).addEventListener('click',()=>sfx.play('tap'));
 $('boardBtn').addEventListener('click',()=>{
   const n=Object.keys(got).length;
   $('boardCount').textContent=n?`You traced ${n} letter${n===1?'':'s'}! Tap one to trace it.`:'Trace letters to fill your board!';
